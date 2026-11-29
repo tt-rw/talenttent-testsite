@@ -6,19 +6,26 @@ on:
   push:
     branches: ["main"]
 
-  # TT-707 (28-11-2026, besluiten Ronald): elke nacht om 04:00 Nederlandse tijd
-  # publiceren. GitHub plant in UTC zonder zomertijd: 02:00 UTC is 04:00 in de
-  # zomer, 03:00 UTC is 04:00 in de winter. De job `tijd` laat alleen het plan
-  # door dat nu 04:00 in Amsterdam is; de andere run eindigt als "skipped".
+  # TT-707 (besluiten Ronald 28-11 en 29-11-2026): één publicatie per nacht,
+  # tussen 04:00 en 05:00 Nederlandse tijd. GitHub kent de tijdzone zelf (zomer
+  # en winter). Niet op het hele uur (druk bij GitHub) en drie pogingen, 15
+  # minuten na elkaar, want GitHub start een geplande taak soms laat of niet.
+  # Staat het na de derde poging niet online, dan doet Ronald de vierde met
+  # Run workflow.
   schedule:
-    - cron: "0 2 * * *"
-    - cron: "0 3 * * *"
+    - cron: "7 4 * * *"
+      timezone: "Europe/Amsterdam"
+    - cron: "22 4 * * *"
+      timezone: "Europe/Amsterdam"
+    - cron: "37 4 * * *"
+      timezone: "Europe/Amsterdam"
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -30,8 +37,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # TT-707: bij een plan alleen door als het nu 04:00 in Amsterdam is.
-  # Bij een push of Run workflow altijd door.
+  # TT-707: een geplande poging publiceert alleen tussen 04:00 en 05:00 in
+  # Amsterdam, en alleen als deze nacht nog geen poging publiceerde. Run workflow
+  # (Ronald) en een push gaan altijd door.
   tijd:
     runs-on: ubuntu-latest
     outputs:
@@ -39,14 +47,32 @@ jobs:
     steps:
       - id: toets
         env:
-          PLAN: ${{ github.event.schedule }}
+          SOORT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
         run: |
-          verschil=$(TZ=Europe/Amsterdam date +%z)
-          door=nee
-          if [ -z "$PLAN" ]; then door=ja; fi
-          if [ "$PLAN" = "0 2 * * *" ] && [ "$verschil" = "+0200" ]; then door=ja; fi
-          if [ "$PLAN" = "0 3 * * *" ] && [ "$verschil" = "+0100" ]; then door=ja; fi
-          echo "plan: '$PLAN', Amsterdam $verschil, door: $door"
+          uur=$(TZ=Europe/Amsterdam date +%H)
+          door=ja
+          reden="push of Run workflow"
+          if [ "$SOORT" = "schedule" ]; then
+            reden="geplande poging"
+            if [ "$uur" != "04" ]; then
+              door=nee
+              reden="buiten 04:00-05:00"
+            else
+              sinds=$(date -u -d '-90 minutes' +%Y-%m-%dT%H:%M:%SZ)
+              ids=$(gh api "repos/$REPO/actions/workflows/static.yml/runs?event=schedule&created=%3E%3D$sinds" --jq ".workflow_runs[] | select(.id != $RUN) | .id" || true)
+              for id in $ids; do
+                klaar=$(gh api "repos/$REPO/actions/runs/$id/jobs" --jq '.jobs[] | select(.name == "deploy") | .conclusion' || true)
+                if [ "$klaar" = "success" ]; then
+                  door=nee
+                  reden="deze nacht al gepubliceerd (run $id)"
+                fi
+              done
+            fi
+          fi
+          echo "soort: $SOORT, uur in Amsterdam: $uur, door: $door, reden: $reden"
           echo "door=$door" >> "$GITHUB_OUTPUT"
   # TT-678 (22-11-2026): pakket maken en publiceren in twee aparte jobs, zoals de
   # startversie van GitHub. In één job zocht deploy-pages het pakket al een fractie
