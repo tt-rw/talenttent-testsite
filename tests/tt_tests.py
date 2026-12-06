@@ -23996,7 +23996,7 @@ def blok_tt736():
     # TT-736 (besluit Ronald 06-12-2026: "ad 1. ja", op beeld): Contact in het menu, onder Over ons,
     # voor iedereen. Een venster met "Je bericht" en "Je e-mailadres (als je antwoord wilt)"; ingelogd
     # staat het e-mailadres er al in. Het bericht gaat naar de tabel contactberichten (de database
-    # mailt het naar contact@); daarna "Bedankt. We lezen alles.". De grens van 10 per uur toont de
+    # mailt het naar contact@); daarna "Bedankt, je bericht is verstuurd." (Ronald 06-12-2026: "ja"). De grens van 10 per uur toont de
     # zin van de database, zonder regel in het foutenlog.
     print("\nBlok 189 — TT-736: Contact in het menu, het venster, de fouten bij de velden en de grens")
     html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
@@ -24083,8 +24083,8 @@ def blok_tt736():
               d["mailFout"] == "Vul een geldig e-mailadres in, bijvoorbeeld jouw@email.nl" and d["vlakFoutWeg"], j(d))
         check(f"{breed}: de grens van de database toont zijn zin, het venster blijft open, geen regel in het foutenlog",
               d["grensToast"] == "Er komen nu veel berichten binnen. Probeer het over een uur nog eens." and d["grensOpen"] and d["grensGeenLog"], j(d))
-        check(f"{breed}: versturen schrijft één rij met het bericht en het e-mailadres zonder spaties; het venster sluit met 'Bedankt. We lezen alles.'",
-              d["rij"] == [{"tekst": "Hoi, kunnen jullie een filter op leeftijd maken?", "email": "jan@voorbeeld.nl"}] and d["dicht"] and d["bedankt"] == "Bedankt. We lezen alles.", j(d))
+        check(f"{breed}: versturen schrijft één rij met het bericht en het e-mailadres zonder spaties; het venster sluit met 'Bedankt, je bericht is verstuurd.' (besluit Ronald 06-12-2026: ja)",
+              d["rij"] == [{"tekst": "Hoi, kunnen jullie een filter op leeftijd maken?", "email": "jan@voorbeeld.nl"}] and d["dicht"] and d["bedankt"] == "Bedankt, je bericht is verstuurd.", j(d))
         check(f"{breed}: ingelogd staat het e-mailadres van het account er al in; opnieuw open is alles leeg en zonder fout",
               d["ingelogdMail"] == "lid@voorbeeld.nl" and d["weerLeeg"], j(d))
     check("geen paginafouten in blok 189", not fouten, "; ".join(fouten)[:300])

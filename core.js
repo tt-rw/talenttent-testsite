@@ -1707,7 +1707,7 @@ async function verstuurContact() {
     knop.disabled = false;
   }
   closeContactModal();
-  showToast('Bedankt. We lezen alles.');
+  showToast('Bedankt, je bericht is verstuurd.');
 }
 
 
