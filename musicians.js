@@ -196,23 +196,27 @@ function profielMediaHTML(mediaLijst, fotoWazig) {
 
 
 
+
+
 async function shareProfile(kind, id, name) {
-  const path = kind === 'band' ? 'band' : kind === 'oproep' ? 'prikbord' : 'profiel';
-  const url = `${location.origin}${location.pathname}#${path}/${id}`;
+  const linkVraag = deelLink(kind, id);
   const label = kind === 'band' ? 'bandprofiel' : 'profiel';
-  const shareData = {
-    title: `${name} op TalentTent`,
-    text: kind === 'oproep' ? `${name}. Bekijk de oproep op TalentTent.` : `Bekijk het ${label} van ${name} op TalentTent.`,
-    url
-  };
 
 
 
 
   const kanBeeld = !!(navigator.share && navigator.canShare &&
     navigator.canShare({ files: [new File([''], 'kaart.jpg', { type: 'image/jpeg' })] }));
+
+  const kaartVraag = kanBeeld ? kaartVoorDelen(kind, id) : null;
+  const url = await linkVraag;
+  const shareData = {
+    title: `${name} op TalentTent`,
+    text: kind === 'oproep' ? `${name}. Bekijk de oproep op TalentTent.` : `Bekijk het ${label} van ${name} op TalentTent.`,
+    url
+  };
   if (kanBeeld) {
-    const kaart = await kaartVoorDelen(kind, id);
+    const kaart = await kaartVraag;
     if (kaart) {
       try { await navigator.share({ ...shareData, files: [kaart] }); return; } catch (e) {
         if (e && e.name === 'AbortError') return;
@@ -240,6 +244,43 @@ async function shareProfile(kind, id, name) {
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
   showToast(kaart ? 'Link gekopieerd. Je kaart staat bij je downloads.' : 'Link gekopieerd naar klembord');
+}
+
+
+
+
+
+
+
+const DEEL_SOORT = { oproep: ['oproep', 'o', 'prikbord'], band: ['band', 'b', 'band'], profiel: ['profiel', 'p', 'profiel'] };
+async function deelLink(kind, id) {
+  const [soort, letter, lang] = DEEL_SOORT[kind] || DEEL_SOORT.profiel;
+  const basis = `${location.origin}${location.pathname}#`;
+  const { data, error } = await db.rpc('tt_deellink', { p_soort: soort, p_id: id });
+  if (error || !data) {
+    logCaught('deelLink', error || new Error(`tt_deellink: geen code voor ${soort}`));
+    return `${basis}${lang}/${id}`;
+  }
+  return `${basis}${letter}/${data}`;
+}
+
+
+
+
+
+
+async function deelLinkOpenen(letter, code) {
+  const { data, error } = await db.rpc('tt_deellink_open', { p_code: code });
+  if (error) logCaught('deelLinkOpenen', error);
+  const doel = !error && data && data[0];
+  const soort = doel ? doel.soort : { o: 'oproep', b: 'band' }[letter] || 'profiel';
+  if (soort === 'oproep') {
+    if (doel) await pbOpenVanLink(doel.id);
+    else { openPrikbordVanuitBericht('alle'); if (!error) showToast(PB_LINK_WEG); }
+    return;
+  }
+  if (doel) (soort === 'band' ? openBandScherm : openProfielScherm)(doel.id);
+  else if (!error) showView('profiel', 'redirect', { soort: soort === 'band' ? 'band' : 'muzikant' });
 }
 
 
