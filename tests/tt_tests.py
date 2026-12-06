@@ -5533,10 +5533,10 @@ window.TT_STUB.fnAntwoord = {};
               st49["kop"] == "Zoek eengitarist" and st49["regel"] == "Voor een jam op zondag.", json.dumps(st49)[:300])
         check("tien woorden in de volgorde van Ronald, elk een eigen laag, 4 seconden per woord",
               st49["woorden"] == WOORDEN49 and st49["dias"] == 10 and st49["tempo"] == 4000, json.dumps(st49)[:300])
-        check("geen keuzeknoppen: alleen \"Zoek muzikanten\", \"Inloggen\" en \"Profiel aanmaken\", en onder de tekst nog een keer \"Zoek muzikanten\" en \"Deel TalentTent\"; \"Hoe werkt het?\" is weg (geen pijl, TT-543 onderdeel 2; TT-731, Ronald 06-12-2026: \"de link naar 'over ons' kan dan weg\")",
-              st49["knoppen"] == ["Zoek muzikanten", "Inloggen", "Profiel aanmaken", "Zoek muzikanten", "Deel TalentTent"] and st49["chips"] == 0, json.dumps(st49["knoppen"]))
-        check("TT-731 (besluiten Ronald 06-12-2026): onder het eerste scherm \"Wat je hier vindt\": de zin uit Over ons, dan Muzikanten bij jou in de buurt, Wie jouw nummers speelt, Het prikbord en Je eigen pagina",
-              st49["wat"] == ["TalentTent maakt je zichtbaar voor muzikanten bij jou in de buurt.", "Muzikanten bij jou in de buurt", "Wie jouw nummers speelt", "Het prikbord", "Je eigen pagina"],
+        check("geen keuzeknoppen: alleen \"Zoek muzikanten\", \"Inloggen\" en \"Profiel aanmaken\", en op de tweede pagina \"Doe mee\" en \"Deel TalentTent\"; \"Hoe werkt het?\" is weg (geen pijl, TT-543 onderdeel 2; TT-731, Ronald 06-12-2026: \"de link naar 'over ons' kan dan weg\")",
+              st49["knoppen"] == ["Zoek muzikanten", "Inloggen", "Profiel aanmaken", "Doe mee", "Deel TalentTent"] and st49["chips"] == 0, json.dumps(st49["knoppen"]))
+        check("TT-731 (besluiten Ronald 06-12-2026): de tweede pagina: de tekst van Ronald (\"Wij houden van muziek maken. Net als jij.\"), dan Muzikanten bij jou in de buurt, Wie jouw nummers speelt, Het prikbord en Je eigen pagina",
+              st49["wat"] == ["Wij houden van muziek maken. Net als jij.", "Muzikanten bij jou in de buurt", "Wie jouw nummers speelt", "Het prikbord", "Je eigen pagina"],
               json.dumps(st49["wat"], ensure_ascii=False))
         check("subkop en inlogregel zoals besloten (TT-685: \"Talent zoekt Talent — bij jou in de buurt\", lange streep, zonder punt)",
               st49["sub"] == "Talent zoekt Talent \u2014 bij jou in de buurt" and st49["login"].startswith("Zoeken kan zonder profiel."), json.dumps(st49)[:300])
@@ -5561,11 +5561,11 @@ window.TT_STUB.fnAntwoord = {};
           [...document.querySelectorAll('.landing-wat button')].find(b => b.textContent.trim() === 'Deel TalentTent').click();
           await new Promise(r => setTimeout(r, 50)); Object.defineProperty(navigator, 'share', { configurable: true, value: oud });
           return { gedeeld, zin: document.querySelector('.landing-deel-zin')?.textContent }; }""")
-        check("TT-731 (Ronald 06-12-2026: \"zet op de 2e pagina een deel-knop\"): de zin \"Hoe meer muzikanten, hoe beter.\" en Deel TalentTent deelt https://talenttent.org/ via het deelmenu",
-              dl731["zin"] == "Hoe meer muzikanten, hoe beter. Deel TalentTent met muzikanten die je kent." and dl731["gedeeld"]
+        check("TT-731 (Ronald 06-12-2026: \"zet op de 2e pagina een deel-knop\"): de zin \"We zijn nieuw, dus we hebben je hulp nodig ...\" en Deel TalentTent deelt https://talenttent.org/ via het deelmenu",
+              dl731["zin"] == "We zijn nieuw, dus we hebben je hulp nodig om iedere muzikant in Nederland te bereiken." and dl731["gedeeld"]
               and dl731["gedeeld"].get("url") == "https://talenttent.org/" and dl731["gedeeld"].get("title") == "TalentTent", json.dumps(dl731, ensure_ascii=False))
-        check("TT-731: de knop Zoek muzikanten onder de tekst opent Zoeken, net als de knop bovenaan",
-              p49.evaluate("() => { const b = document.querySelector('.landing-wat-knop'); b.click(); const id = document.querySelector('.app-view.active').id; showView('landing'); return id; }") == "view-search", "")
+        check("TT-731: Doe mee op de tweede pagina opent Profiel aanmaken",
+              p49.evaluate("() => { const b = document.querySelector('.landing-wat-knop'); b.click(); const id = document.querySelector('.app-view.active').id; showView('landing'); return id; }") == "view-register", "")
         check("\"Profiel aanmaken\" op de landingspagina opent de wizard (blokkerend voor livegang, 08-10-2026)",
               p49.evaluate("() => { const b = [...document.querySelectorAll('#view-landing button')].find(x => x.textContent.trim() === 'Profiel aanmaken'); b.click(); const id = document.querySelector('.app-view.active').id; showView('landing'); return id; }") == "view-register", "")
         check("het wisselen loopt zolang de landingspagina in beeld is", st49["klok"], "")
@@ -5653,7 +5653,7 @@ window.TT_STUB.fnAntwoord = {};
                     navZichtbaar: getComputedStyle(nav).display !== 'none', onderkant: innerHeight,
                     var: getComputedStyle(document.documentElement).getPropertyValue('--onderbalk-hoogte').trim(),
                     foto: Math.round(r('.landing-foto').height) }; }""")
-                ok = (m["scroll"] <= 0 and m["scherm"] == m["onderkant"] and m["tekst"] == m["onderkant"] and m["tekstHoog"] == m["onderkant"] and m["lv"] == 2 * m["onderkant"]
+                ok = (m["scroll"] <= 0 and m["scherm"] == m["onderkant"] and m["tekst"] == m["onderkant"] and m["tekstHoog"] >= m["onderkant"] and m["lv"] == m["onderkant"] + m["tekstHoog"]
                       and m["snap"].startswith("y") and m["knop"] < m["onderkant"] and m["login"] <= m["onderkant"]
                       and not m["navZichtbaar"] and m["var"] == "0px" and m["foto"] > 300 and not fo)
                 if not ok: past49.append({"w": w, "h": h, "thema": thema, **m, "fouten": fo})

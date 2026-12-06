@@ -2862,8 +2862,10 @@
 
   .landing-scherm { display: flex; flex-direction: column; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
   .landing-wat { min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 72px 16px calc(40px + env(safe-area-inset-bottom, 0px)); background: var(--foto-leeg); color: var(--op-foto); scroll-snap-align: start; scroll-snap-stop: always; }
-  .landing-wat-kop { font-family: 'Inter', sans-serif; font-weight: 900; font-size: 22px; line-height: var(--regel-22); letter-spacing: -0.01em; color: var(--op-foto); margin-bottom: 16px; }
-  .landing-wat-lijst { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+  .landing-wat-kop { font-family: 'Inter', sans-serif; font-weight: 900; font-size: 22px; line-height: var(--regel-22); letter-spacing: -0.01em; color: var(--op-foto); margin-bottom: 12px; }
+  .landing-wat-intro { font-size: 15px; line-height: var(--regel-15); color: var(--op-foto-zacht); }
+  .landing-wat-label { margin-top: 24px; font-size: 15px; line-height: var(--regel-15); font-weight: 700; color: var(--merk); }
+  .landing-wat-lijst { list-style: none; display: flex; flex-direction: column; gap: 16px; margin-top: 12px; }
   .landing-wat-lijst li { font-size: 15px; line-height: var(--regel-15); color: var(--op-foto-zacht); }
   .landing-wat-lijst b { display: block; font-size: 17px; line-height: var(--regel-17); font-weight: 700; color: var(--op-foto); }
   .landing-wat-knop { width: 100%; margin-top: 24px; }
