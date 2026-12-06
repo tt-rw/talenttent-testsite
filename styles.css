@@ -2803,13 +2803,11 @@
 
 
 
+
+
   #view-landing.active {
-    display: flex;
-    flex-direction: column;
+    display: block;
     flex: none;
-    height: calc(100vh - var(--onderbalk-hoogte));
-    height: calc(100dvh - var(--onderbalk-hoogte));
-    overflow: hidden;
   }
   .landing-foto {
     position: relative;
@@ -2850,6 +2848,21 @@
   @keyframes landingZoom { from { transform: scale(1); } to { transform: scale(1.08); } }
   .landing-verloop { position: absolute; inset: 0; pointer-events: none; background: var(--foto-verloop); }
   .landing-kop { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 16px 16px; }
+
+
+
+
+  .landing-scherm { display: flex; flex-direction: column; height: calc(100vh - 24px); height: calc(100dvh - 24px); }
+  .landing-wat { padding: 40px 16px calc(40px + env(safe-area-inset-bottom, 0px)); background: var(--foto-leeg); color: var(--op-foto); }
+  .landing-wat-kop { font-family: 'Inter', sans-serif; font-weight: 900; font-size: 22px; line-height: var(--regel-22); letter-spacing: -0.01em; color: var(--op-foto); margin-bottom: 16px; }
+  .landing-wat-lijst { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+  .landing-wat-lijst li { font-size: 15px; line-height: var(--regel-15); color: var(--op-foto-zacht); }
+  .landing-wat-lijst b { display: block; font-size: 17px; line-height: var(--regel-17); font-weight: 700; color: var(--op-foto); }
+  .landing-wat-knop { width: 100%; margin-top: 24px; }
+
+  .landing-deel-zin { margin-top: 24px; font-size: 15px; line-height: var(--regel-15); color: var(--op-foto-zacht); }
+  .landing-deel-zin + .landing-wat-knop { margin-top: 12px; }
+  .landing-wat-knop.btn-ghost { color: var(--op-foto); border-color: var(--op-foto-zacht); }
   .landing-title {
     font-family: 'Inter', sans-serif;
     font-weight: 900;
@@ -2866,6 +2879,7 @@
     text-decoration-color: var(--merk);
     text-decoration-thickness: 6px;
     text-underline-offset: 6px;
+    text-decoration-skip-ink: none;
   }
   .landing-woord.uit { animation: landingWoordUit .28s ease-in forwards; }
   .landing-woord.in { animation: landingWoordIn .34s cubic-bezier(.2,.8,.2,1); }
@@ -2888,7 +2902,6 @@
 
   .landing-acties { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 8px; }
   .landing-acties .landing-inloggen { margin: -12px 0; }
-  .landing-uitleg { margin: 12px 0 0; text-align: center; font-size: 12px; line-height: var(--regel-12); }
 
 
 
@@ -2911,8 +2924,10 @@
   }
 
 
+
+
   #appRoot.landing-op-foto .app-topbar {
-    position: fixed;
+    position: absolute;
     top: 0;
     left: 0;
     right: 0;
@@ -3038,6 +3053,8 @@
 
   .nav-menu-map-lijst { background: var(--tint); }
   .nav-menu-sub { padding-left: 32px; }
+
+  a.nav-menu-item { text-decoration: none; }
 
 
 
