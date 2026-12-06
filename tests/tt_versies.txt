@@ -1,6 +1,6 @@
 # TT-718: per ?v=-label de SHA-256 van het bestand. Wijzigt een bestand, dan krijgt het een nieuw label en een nieuwe regel hier (tests/tt_monitor.py, A14).
 styles.css?v=20261205a dd38915074fea8b5bc38cb72a4afe8443adb8e4656d755ce1e6d12af7febb4e5
-styles.css?v=20261206c d61bc89a20f7b8b12bd3ac133e548914c0e51080b0dad361946fc0578f7ecb53
+styles.css?v=20261206d 465a4df60a7ca0d4f7f1c0ab3e7b70fafe18775e55375205d330919e4e0fa273
 supabase.js?v=2.118.0 ee3be8de192b97cb1d73d1e95d6b82bb1f6b658c0f97c4ef757fc331996ed3d3
 core.js?v=20261127c 76683d62a327c5058944cb4864d01709e3998767e07b4b0c92ed3027882dcaea
 core.js?v=20261206b 6ef247682fa89e6b1a99ded3eabcb87e0823f544fe8631e5a2365235736e8bb5

@@ -3734,9 +3734,13 @@ window.TT_STUB.session = { user: { id: 'u1', email: 'test@talenttent.org' } };
         hoofd += vorm("#view-register .wizard-action-bar .btn-primary")
         check("K1: er staan hoofdknoppen in beeld op landing en wizard", len(hoofd) >= 2, json.dumps(hoofd)[:200])
         # TT-341 stap 2 (besluit Ronald, 26-09-2026): gewone letters, 16px. Was 14px, hoofdletters.
-        check("K1: elke hoofdknop 15px (TT-517), vet, gewone letters, zwart op goud",
-              all(h[:5] == ["15px", "700", "none", "rgb(0, 0, 0)", "rgb(255, 184, 28)"] for h in hoofd),
-              json.dumps([h for h in hoofd if h[:5] != ["15px", "700", "none", "rgb(0, 0, 0)", "rgb(255, 184, 28)"]])[:300])
+        # TT-731 (Ronald 06-12-2026: "Doe mee, is erg klein. Dikgedrukt is beter denk ik. Ook voor 'zoek muzikanten' op pagina 1."):
+        # de hoofdknoppen van de landingspagina zijn 17px; elders 15px.
+        landing_tekst = {"Zoek muzikanten", "Doe mee"}
+        maat = lambda h: "17px" if h[6] in landing_tekst else "15px"
+        check("K1: elke hoofdknop 15px (TT-517), op de landingspagina 17px (TT-731), vet, gewone letters, zwart op goud",
+              all(h[:5] == [maat(h), "700", "none", "rgb(0, 0, 0)", "rgb(255, 184, 28)"] for h in hoofd),
+              json.dumps([h for h in hoofd if h[:5] != [maat(h), "700", "none", "rgb(0, 0, 0)", "rgb(255, 184, 28)"]])[:300])
 
         # K3 — twee knoppen naast elkaar blijven 44px hoog, op één regel.
         rij = page.evaluate("""() => { showConfirm('Test', () => {}); const r = document.querySelector('#confirmModal .btn-row');
@@ -5535,8 +5539,8 @@ window.TT_STUB.fnAntwoord = {};
               st49["woorden"] == WOORDEN49 and st49["dias"] == 10 and st49["tempo"] == 4000, json.dumps(st49)[:300])
         check("geen keuzeknoppen: alleen \"Zoek muzikanten\", \"Inloggen\" en \"Profiel aanmaken\", en op de tweede pagina \"Doe mee\" en \"Deel TalentTent\"; \"Hoe werkt het?\" is weg (geen pijl, TT-543 onderdeel 2; TT-731, Ronald 06-12-2026: \"de link naar 'over ons' kan dan weg\")",
               st49["knoppen"] == ["Zoek muzikanten", "Inloggen", "Profiel aanmaken", "Doe mee", "Deel TalentTent"] and st49["chips"] == 0, json.dumps(st49["knoppen"]))
-        check("TT-731 (besluiten Ronald 06-12-2026): de tweede pagina: de tekst van Ronald (\"Wij houden van muziek maken. Net als jij.\"), dan Muzikanten bij jou in de buurt, Wie jouw nummers speelt, Het prikbord en Je eigen pagina",
-              st49["wat"] == ["Wij houden van muziek maken. Net als jij.", "Muzikanten bij jou in de buurt", "Wie jouw nummers speelt", "Het prikbord", "Je eigen pagina"],
+        check("TT-731 (besluiten Ronald 06-12-2026): de tweede pagina: de tekst van Ronald (\"Wij houden van muziek maken\", dan \"Net als jij.\"), dan Muzikanten bij jou in de buurt, Wie jouw nummers speelt, Het prikbord en Je eigen pagina",
+              st49["wat"] == ["Wij houden van muziek maken", "Muzikanten bij jou in de buurt", "Wie jouw nummers speelt", "Het prikbord", "Je eigen pagina"],
               json.dumps(st49["wat"], ensure_ascii=False))
         check("subkop en inlogregel zoals besloten (TT-685: \"Talent zoekt Talent — bij jou in de buurt\", lange streep, zonder punt)",
               st49["sub"] == "Talent zoekt Talent \u2014 bij jou in de buurt" and st49["login"].startswith("Zoeken kan zonder profiel."), json.dumps(st49)[:300])
@@ -5658,6 +5662,16 @@ window.TT_STUB.fnAntwoord = {};
                       and not m["navZichtbaar"] and m["var"] == "0px" and m["foto"] > 300 and not fo)
                 if not ok: past49.append({"w": w, "h": h, "thema": thema, **m, "fouten": fo})
                 c.close()
+        # 8D TT-731 (06-12-2026, schermafdruk Ronald): op een lage telefoon schoof de tekst van de tweede pagina onder het woordmerk.
+        laag731 = []
+        for (w, h) in [(360, 520), (360, 640), (390, 600), (390, 844)]:
+            c, pg, fo, _ = ctx49(w, h)
+            m = pg.evaluate("""() => { const v = document.getElementById('view-landing'); v.scrollTop = v.clientHeight; const bar = document.querySelector('.app-topbar').getBoundingClientRect();
+              const kop = document.querySelector('.landing-wat-kop').getBoundingClientRect(); return { kop: Math.round(kop.top), balk: Math.round(bar.bottom) }; }""")
+            if not (m["kop"] >= m["balk"]): laag731.append({"w": w, "h": h, **m})
+            c.close()
+        check("TT-731: de kop van de tweede pagina staat altijd onder het woordmerk, ook op een lage telefoon (360×520, 390×600)",
+              not laag731, json.dumps(laag731))
         check("twee pagina's die elk het scherm vullen en vastklikken, op 375×667, 390×844, 430×932 en een laptop (1280×800), licht en donker; zonder onderbalk (besluit Ronald 06-10-2026; TT-731, Ronald 06-12-2026: \"maak het 2 afzonderlijke pagina's\")",
               not past49, json.dumps(past49)[:400])
         # Bij "minder beweging" wisselt er niets vanzelf.
@@ -18688,8 +18702,8 @@ def blok_tt543_onderdeel9():
     # vervangt de zin van 13-11-2026): de nieuwe tekst, vier koppen boven Contact, de zin zonder uitroepteken.
     check("Over ons belooft geen applaus; de zin is 'Hoe vollediger je profiel, hoe vaker je gevonden wordt.' (besluit Ronald 28-11-2026, TT-711)",
           "applaus" not in over and "Hoe vollediger je profiel, hoe vaker je gevonden wordt.</p>" in over, "")
-    check("TT-711: onder Wat is TalentTent? de tekst van Ronald (besluit Ronald 29-11-2026, sessie 238, \"ad 1\"); de oude zin over thuis oefenen is weg",
-          "<h2>Wat is TalentTent?</h2>\n      <p>TalentTent maakt je zichtbaar voor muzikanten bij jou in de buurt. Zo vind je eerder anderen om mee te jammen, te repeteren of op te treden.</p>" in over
+    check("TT-711: onder Wat is TalentTent? de tekst van Ronald (06-12-2026: \"de eerste alinea van 'over ons' is aangepast\"; was 29-11-2026); de oude zin over thuis oefenen is weg",
+          "<h2>Wat is TalentTent?</h2>\n      <p>TalentTent is ervoor om jullie te laten zien wie er nog meer muziek maakt. Het is een online plek waar muzikanten elkaar kunnen vinden. Muzikanten bij jou in de buurt met wie je kan jammen, repeteren of optreden.</p>" in over
           and "oefenen thuis" not in over, "")
     check("TT-711: Over ons heeft de koppen Wat is TalentTent?, Voor wie?, Wat doen we?, Hoe werkt het? en Contact, in die volgorde",
           re.findall(r"<h2>(.*?)</h2>", over) == ["Wat is TalentTent?", "Voor wie?", "Wat doen we?", "Hoe werkt het?", "Contact"],
