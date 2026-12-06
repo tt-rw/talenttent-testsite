@@ -2805,10 +2805,19 @@
 
 
 
+
   #view-landing.active {
     display: block;
     flex: none;
+    height: calc(100vh - var(--onderbalk-hoogte));
+    height: calc(100dvh - var(--onderbalk-hoogte));
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
   }
+  #view-landing.active::-webkit-scrollbar { display: none; }
   .landing-foto {
     position: relative;
     flex: 1;
@@ -2851,9 +2860,8 @@
 
 
 
-
-  .landing-scherm { display: flex; flex-direction: column; height: calc(100vh - 24px); height: calc(100dvh - 24px); }
-  .landing-wat { padding: 40px 16px calc(40px + env(safe-area-inset-bottom, 0px)); background: var(--foto-leeg); color: var(--op-foto); }
+  .landing-scherm { display: flex; flex-direction: column; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+  .landing-wat { min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 72px 16px calc(40px + env(safe-area-inset-bottom, 0px)); background: var(--foto-leeg); color: var(--op-foto); scroll-snap-align: start; scroll-snap-stop: always; }
   .landing-wat-kop { font-family: 'Inter', sans-serif; font-weight: 900; font-size: 22px; line-height: var(--regel-22); letter-spacing: -0.01em; color: var(--op-foto); margin-bottom: 16px; }
   .landing-wat-lijst { list-style: none; display: flex; flex-direction: column; gap: 16px; }
   .landing-wat-lijst li { font-size: 15px; line-height: var(--regel-15); color: var(--op-foto-zacht); }
@@ -2924,10 +2932,8 @@
   }
 
 
-
-
   #appRoot.landing-op-foto .app-topbar {
-    position: absolute;
+    position: fixed;
     top: 0;
     left: 0;
     right: 0;

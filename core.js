@@ -1584,9 +1584,13 @@ function magBewegen() {
   return !window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+let landingWasActief = false;
 function landingBijwerken() {
   const view = document.getElementById('view-landing');
   const actief = !!view && view.classList.contains('active');
+
+  if (actief && !landingWasActief) view.scrollTop = 0;
+  landingWasActief = actief;
   document.getElementById('appRoot')?.classList.toggle('landing-op-foto', actief);
   document.body.classList.toggle('landing-op-foto', actief);
   if (actief) {

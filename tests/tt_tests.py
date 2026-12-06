@@ -5594,8 +5594,8 @@ window.TT_STUB.fnAntwoord = {};
             terug: getComputedStyle(document.getElementById('navTerugBtn')).color,
             terugZicht: getComputedStyle(document.getElementById('navTerugBtn')).visibility,
             foto: Math.round(document.querySelector('.landing-foto').getBoundingClientRect().top) }; }""")
-        check("de kop ligt doorzichtig op de foto, de foto begint bovenaan het scherm; de kop scrolt mee (TT-731, 06-12-2026: de startpagina scrolt)",
-              kop49["pos"] == "absolute" and kop49["bg"] == "rgba(0, 0, 0, 0)" and kop49["top"] == 0 and kop49["foto"] == 0, json.dumps(kop49))
+        check("de kop ligt doorzichtig op de foto, de foto begint bovenaan het scherm; de kop blijft staan (TT-731: twee pagina's)",
+              kop49["pos"] == "fixed" and kop49["bg"] == "rgba(0, 0, 0, 0)" and kop49["top"] == 0 and kop49["foto"] == 0, json.dumps(kop49))
         check("op de foto: hamburger en TALENT wit, TENT geel; geen terugknop (besluit Ronald 06-10-2026)",
               kop49["talent"] == kop49["menu"] == "rgb(255, 255, 255)"
               and kop49["tent"] == "rgb(255, 184, 28)" and kop49["terugZicht"] == "hidden", json.dumps(kop49))
@@ -5649,14 +5649,16 @@ window.TT_STUB.fnAntwoord = {};
                   const nav = document.getElementById('appBottomNav');
                   return { scroll: document.documentElement.scrollHeight - innerHeight,
                     knop: Math.round(r('.landing-knop').bottom), login: Math.round(r('.landing-inloggen').bottom - 12), scherm: Math.round(r('.landing-scherm').height), tekst: Math.round(r('.landing-wat').top),
+                    tekstHoog: Math.round(r('.landing-wat').height), lv: document.getElementById('view-landing').scrollHeight, snap: getComputedStyle(document.getElementById('view-landing')).scrollSnapType,
                     navZichtbaar: getComputedStyle(nav).display !== 'none', onderkant: innerHeight,
                     var: getComputedStyle(document.documentElement).getPropertyValue('--onderbalk-hoogte').trim(),
                     foto: Math.round(r('.landing-foto').height) }; }""")
-                ok = (m["scroll"] > 0 and m["scherm"] == m["onderkant"] - 24 and m["tekst"] == m["onderkant"] - 24 and m["knop"] < m["onderkant"] - 24 and m["login"] <= m["onderkant"] - 24
+                ok = (m["scroll"] <= 0 and m["scherm"] == m["onderkant"] and m["tekst"] == m["onderkant"] and m["tekstHoog"] == m["onderkant"] and m["lv"] == 2 * m["onderkant"]
+                      and m["snap"].startswith("y") and m["knop"] < m["onderkant"] and m["login"] <= m["onderkant"]
                       and not m["navZichtbaar"] and m["var"] == "0px" and m["foto"] > 300 and not fo)
                 if not ok: past49.append({"w": w, "h": h, "thema": thema, **m, "fouten": fo})
                 c.close()
-        check("het eerste scherm past op 375×667, 390×844, 430×932 en een laptop (1280×800), licht en donker, met 24 van de tekst eronder in beeld; zonder onderbalk (besluit Ronald 06-10-2026; TT-731: daaronder scrolt de tekst)",
+        check("twee pagina's die elk het scherm vullen en vastklikken, op 375×667, 390×844, 430×932 en een laptop (1280×800), licht en donker; zonder onderbalk (besluit Ronald 06-10-2026; TT-731, Ronald 06-12-2026: \"maak het 2 afzonderlijke pagina's\")",
               not past49, json.dumps(past49)[:400])
         # Bij "minder beweging" wisselt er niets vanzelf.
         c, pg, fo, _ = ctx49(390, 844, reduced_motion="reduce")
@@ -10169,7 +10171,7 @@ window.TT_STUB.fnAntwoord = {};
             page.click("#navMenuBtn")
             page.wait_for_timeout(120)
             d = page.evaluate(JS88, [ingelogd88])
-            verwacht = (["Instellingen"] if ingelogd88 else []) + ["Voorwaarden", "Partners", "Media", "Over ons", "Uitloggen" if ingelogd88 else "Inloggen"]
+            verwacht = (["Instellingen"] if ingelogd88 else []) + ["Partners", "Media", "Voorwaarden", "Over ons", "Uitloggen" if ingelogd88 else "Inloggen"]
             check(f"{soort88}: het menu toont {' · '.join(verwacht)}, met de map dicht",
                   d["open"] and d["namen"] == verwacht and d["uitgeklapt"] == "false" and d["lijstVerborgen"] is True, json.dumps(d, ensure_ascii=False))
             check(f"{soort88}: geen lijn boven de eerste rij en elke rij is 44px hoog",
@@ -10177,7 +10179,7 @@ window.TT_STUB.fnAntwoord = {};
             if page.query_selector("#navVoorwaarden"): page.click("#navVoorwaarden")
             page.wait_for_timeout(400)  # TT-517 fase 9: de tik veert 0,31 s; meet de rij daarna
             d = page.evaluate(JS88, [ingelogd88])
-            verwacht_open = (["Instellingen"] if ingelogd88 else []) + ["Voorwaarden", "Gebruiksvoorwaarden", "Privacyverklaring", "Gedragscode", "Partners", "Media", "Over ons", "Uitloggen" if ingelogd88 else "Inloggen"]
+            verwacht_open = (["Instellingen"] if ingelogd88 else []) + ["Partners", "Media", "Voorwaarden", "Gebruiksvoorwaarden", "Privacyverklaring", "Gedragscode", "Over ons", "Uitloggen" if ingelogd88 else "Inloggen"]
             check(f"{soort88}: een tik op Voorwaarden klapt de drie items open, het menu blijft open",
                   d["open"] and d["namen"] == verwacht_open and d["uitgeklapt"] == "true" and d["lijstVerborgen"] is False
                   and all(h == 44 for h in d["hoogtes"]), json.dumps(d, ensure_ascii=False))
@@ -10215,7 +10217,7 @@ window.TT_STUB.fnAntwoord = {};
           return { open: !l.hidden, rijen: [...l.querySelectorAll('.nav-menu-item')].map(x => x.textContent.trim()), href: a.getAttribute('href'), doel: a.target, rel: a.rel,
                    hoog: Math.round(a.getBoundingClientRect().height), inspring: getComputedStyle(a).paddingLeft, streep: getComputedStyle(a).textDecorationLine }; }""")
         check("TT-559 (besluit Ronald 06-12-2026): een tik op Media toont YouTube en Flyer downloaden; YouTube is een link naar het kanaal @TalentTent in een nieuw tabblad, 44 hoog, 32 ingesprongen",
-              d559["open"] and d559["rijen"] == ["YouTube", "Flyer downloaden"] and d559["href"] == "https://www.youtube.com/@TalentTent" and d559["doel"] == "_blank"
+              d559["open"] and d559["rijen"] == ["YouTube", "Flyer"] and d559["href"] == "https://www.youtube.com/@TalentTent" and d559["doel"] == "_blank"
               and d559["rel"] == "noopener" and d559["hoog"] == 44 and d559["inspring"] == "32px" and d559["streep"] == "none", json.dumps(d559))
         page.evaluate("closeNavMenu()")
         page.click("#navMenuBtn")

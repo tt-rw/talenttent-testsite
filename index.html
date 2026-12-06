@@ -99,7 +99,7 @@
 <link rel="preload" href="tt-woordmerk.woff2" as="font" type="font/woff2" crossorigin>
 
 <link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=20261206a">
+<link rel="stylesheet" href="styles.css?v=20261206b">
 </head>
 <body class="landing-op-foto">
 
@@ -176,12 +176,6 @@
 
 
       <button class="nav-menu-item" id="navSettings" onclick="closeNavMenu();showView('instellingen')" style="display:none;">Instellingen</button>
-      <button class="nav-menu-item nav-menu-map" id="navVoorwaarden" onclick="toggleNavMap(event)" aria-expanded="false" aria-controls="navVoorwaardenLijst">Voorwaarden<span class="nav-menu-chevron" aria-hidden="true">▾</span></button>
-      <div class="nav-menu-map-lijst" id="navVoorwaardenLijst" hidden>
-        <button class="nav-menu-item nav-menu-sub" id="navTerms" onclick="closeNavMenu();showView('terms')">Gebruiksvoorwaarden</button>
-        <button class="nav-menu-item nav-menu-sub" id="navPrivacy" onclick="closeNavMenu();showView('privacy')">Privacyverklaring</button>
-        <button class="nav-menu-item nav-menu-sub" id="navGedragscode" onclick="closeNavMenu();showView('gedragscode')">Gedragscode</button>
-      </div>
 
       <button class="nav-menu-item nav-menu-map" id="navPartners" onclick="toggleNavMap(event)" aria-expanded="false" aria-controls="navPartnersLijst">Partners<span class="nav-menu-chevron" aria-hidden="true">▾</span></button>
       <div class="nav-menu-map-lijst" id="navPartnersLijst" hidden>
@@ -192,7 +186,14 @@
       <div class="nav-menu-map-lijst" id="navMediaLijst" hidden>
         <a class="nav-menu-item nav-menu-sub" id="navYouTube" href="https://www.youtube.com/@TalentTent" target="_blank" rel="noopener" onclick="closeNavMenu()">YouTube</a>
 
-        <a class="nav-menu-item nav-menu-sub" id="navFlyer" href="TalentTent-flyer.pdf" download="TalentTent-flyer.pdf" onclick="closeNavMenu()">Flyer downloaden</a>
+        <a class="nav-menu-item nav-menu-sub" id="navFlyer" href="TalentTent-flyer.pdf" download="TalentTent-flyer.pdf" onclick="closeNavMenu()">Flyer</a>
+      </div>
+
+      <button class="nav-menu-item nav-menu-map" id="navVoorwaarden" onclick="toggleNavMap(event)" aria-expanded="false" aria-controls="navVoorwaardenLijst">Voorwaarden<span class="nav-menu-chevron" aria-hidden="true">▾</span></button>
+      <div class="nav-menu-map-lijst" id="navVoorwaardenLijst" hidden>
+        <button class="nav-menu-item nav-menu-sub" id="navTerms" onclick="closeNavMenu();showView('terms')">Gebruiksvoorwaarden</button>
+        <button class="nav-menu-item nav-menu-sub" id="navPrivacy" onclick="closeNavMenu();showView('privacy')">Privacyverklaring</button>
+        <button class="nav-menu-item nav-menu-sub" id="navGedragscode" onclick="closeNavMenu();showView('gedragscode')">Gedragscode</button>
       </div>
       <button class="nav-menu-item" id="navAbout" onclick="closeNavMenu();showView('about')">Over ons</button>
 
@@ -2511,7 +2512,7 @@
 
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
-<link rel="preload" href="core.js?v=20261206a" as="script">
+<link rel="preload" href="core.js?v=20261206b" as="script">
 <link rel="preload" href="utils.js?v=20261205a" as="script">
 <link rel="preload" href="veiligheid.js?v=20261203a" as="script">
 <link rel="preload" href="auth.js?v=20261120a" as="script">
@@ -2542,7 +2543,7 @@
     document.getElementById('backendErrorOverlay').classList.add('visible');
   }
 </script>
-<script src="core.js?v=20261206a"></script>
+<script src="core.js?v=20261206b"></script>
 <script src="utils.js?v=20261205a"></script>
 <script src="veiligheid.js?v=20261203a"></script>
 <script src="auth.js?v=20261120a"></script>
