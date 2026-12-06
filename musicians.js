@@ -194,13 +194,15 @@ function profielMediaHTML(mediaLijst, fotoWazig) {
 
 
 
+
+
 async function shareProfile(kind, id, name) {
-  const path = kind === 'band' ? 'band' : 'profiel';
+  const path = kind === 'band' ? 'band' : kind === 'oproep' ? 'prikbord' : 'profiel';
   const url = `${location.origin}${location.pathname}#${path}/${id}`;
   const label = kind === 'band' ? 'bandprofiel' : 'profiel';
   const shareData = {
     title: `${name} op TalentTent`,
-    text: `Bekijk het ${label} van ${name} op TalentTent.`,
+    text: kind === 'oproep' ? `${name}. Bekijk de oproep op TalentTent.` : `Bekijk het ${label} van ${name} op TalentTent.`,
     url
   };
 
@@ -246,13 +248,18 @@ async function shareProfile(kind, id, name) {
 
 
 
+
+
+
 async function kaartVoorDelen(kind, id) {
-  const hoes = [...document.querySelectorAll('.hoes[data-kaart]')]
+  const o = kind === 'oproep' && pbOpen && pbOpen.id === id ? pbOpen : null;
+  const hoes = kind === 'oproep' ? null : [...document.querySelectorAll('.hoes[data-kaart]')]
     .find(h => { try { return JSON.parse(h.dataset.kaart).id === id; } catch (e) { return false; } });
-  if (!hoes) return null;
+  if (!hoes && !o) return null;
   const maken = (async () => {
-    const g = JSON.parse(hoes.dataset.kaart);
-    const src = await kaartBeeldOphalen(kind, id);
+    const g = o ? pbKaart(o) : JSON.parse(hoes.dataset.kaart);
+    const src = o ? await kaartBeeldOphalen(o.band_id ? 'band' : 'profiel', o.band_id || o.plaatser_id)
+                  : await kaartBeeldOphalen(kind, id);
     const beeld = await kaartBeeldLaden(src);
     const c = await kaartMaken(g, beeld);
     const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
