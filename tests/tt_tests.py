@@ -24808,6 +24808,18 @@ def blok_groep_b():
               showToast('Vul een bericht in.', 60000); await w(80);
               u.gesprek = { ...meet(), balk: balk('#messagesThreadPanel .messages-thread-footer') };
               t.classList.remove('visible');
+              // 8D 13-12-2026 (besluit Ronald "ik denk dt het goed is." op het beeld
+              // "De korte melding onderin"): een balk telt alleen als hij bovenop ligt.
+              closeConversation(); showView('bands'); await w(300);
+              await openGeblokkeerdModal(); await w(400);
+              showToast('Dylan is niet meer geblokkeerd.', 60000); await w(80);
+              u.venster = { ...meet(), onderbalk: balk('.app-bottom-nav') };
+              t.classList.remove('visible'); closeGeblokkeerdModal(); await w(300);
+              // Na Opslaan in een tegel: terug op Profiel bewerken telt dat scherm.
+              showView('profieltegels'); await w(300); await openTegelScreen('wieBenJe'); await w(400);
+              showToast('Wijzigingen opgeslagen.', 60000); terugNaOpslaan('wieBenJe'); await w(80);
+              u.naTegel = { ...meet(), onderbalk: balk('.app-bottom-nav'), opslaanBalk: balk('.wizard-action-bar') };
+              t.classList.remove('visible');
               return u; }""")
             pg.close(); ctx.close()
         browser.close()
@@ -24839,6 +24851,12 @@ def blok_groep_b():
                   u["tegel"]["balk"] > 0 and u["tegel"]["onder"] == u["tegel"]["balk"] + 16, json.dumps(u["tegel"]))
             check(f"TT-697 ({k}): in een gesprek staat de melding 16 boven het veld",
                   u["gesprek"]["balk"] > b["balk"] and u["gesprek"]["onder"] == u["gesprek"]["balk"] + 16, json.dumps(u["gesprek"]))
+        # 8D 13-12-2026: een venster vult de hele hoogte van de app (ook op 1280) en bedekt de
+        # onderbalk. Na Opslaan in een tegel telt Profiel bewerken.
+        check(f"TT-697 8D ({k}): in een venster staat de melding 16 boven de onderrand (de onderbalk ligt onder het venster)",
+              u["venster"]["onder"] == 16 and u["venster"]["onderbalk"] > 0, json.dumps(u["venster"]))
+        check(f"TT-697 8D ({k}): na Opslaan in een tegel staat de melding 16 boven wat er op Profiel bewerken onderin staat",
+              u["naTegel"]["opslaanBalk"] == 0 and u["naTegel"]["onder"] == u["naTegel"]["onderbalk"] + 16, json.dumps(u["naTegel"]))
     helder = lambda c: sum(int(x) for x in re.findall(r"\d+", c)[:3]) / 3
     check("TT-697: licht en donker zijn elkaars omgekeerde (licht: donker vlak met lichte tekst; donker: licht vlak met donkere tekst)",
           helder(d["390light"]["bands"]["vlak"]) < 64 < 192 < helder(d["390light"]["bands"]["tekst"])

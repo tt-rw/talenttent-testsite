@@ -162,13 +162,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
+
+
+
+
 const TOAST_BALKEN = '.app-bottom-nav, .wizard-action-bar, #messagesThreadPanel .messages-thread-footer';
+function balkBovenop(b, r) {
+  const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return !!e && b.contains(e);
+}
 function toastOnderkant() {
   const vv = window.visualViewport;
   let rand = vv ? vv.offsetTop + vv.height : window.innerHeight;
   const balken = [...document.querySelectorAll(TOAST_BALKEN)]
-    .map(b => b.getBoundingClientRect())
-    .filter(r => r.height > 0 && r.width > 0)
+    .map(b => ({ b, r: b.getBoundingClientRect() }))
+    .filter(({ b, r }) => r.height > 0 && r.width > 0 && balkBovenop(b, r))
+    .map(({ r }) => r)
     .sort((a, b) => b.bottom - a.bottom);
   for (const r of balken) if (r.bottom >= rand - 1 && r.top < rand) rand = r.top;
   return Math.max(0, Math.round(window.innerHeight - rand)) + 16;
@@ -180,6 +189,10 @@ function showToast(msg, duration) {
   el.style.setProperty('--toast-onder', toastOnderkant() + 'px');
   el.textContent = msg;
   el.classList.add('visible');
+
+
+
+  setTimeout(() => el.style.setProperty('--toast-onder', toastOnderkant() + 'px'), 0);
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('visible'), duration || 3500);
 }
