@@ -24642,6 +24642,9 @@ def blok_tt472_paginas():
                   regel: document.getElementById('landingWaarvoor').textContent,
                   lagen: document.getElementById('landingDias').children.length,
                   klok: !!landingKlok, actief: document.getElementById('view-landing').classList.contains('active'),
+                  naad: (() => { const o = document.querySelector('.landing-onder'), cs = getComputedStyle(o),
+                    f = document.querySelector('.landing-foto').getBoundingClientRect(), k = document.querySelector('.landing-knop').getBoundingClientRect();
+                    return [cs.position, cs.boxShadow, Math.round((k.top - f.bottom) * 100) / 100]; })(),
                   link: await deelLink('profiel', 'm1') })""")
                 d[f"{woord}{breed}"]["fotos"] = sorted({u.split("/landing/v2/")[1] for u in gevraagd if "/landing/v2/" in u})
                 ctx.close()
@@ -24668,6 +24671,10 @@ def blok_tt472_paginas():
                   and x["canon"] == f"https://talenttent.org/{woord}-gezocht", str(x)[:300])
             check(f"TT-472: {woord} op {breed}: \"Zoek een {woord}\" met zijn regel, na 5 s nog steeds (geen wisselen, geen klok)",
                   x["actief"] and x["woord"] == woord and x["regel"] == regel and not x["klok"], str(x)[:300])
+            # 8D 14-12-2026 (Ronald: "er ontstaat een korte rare horizontale lijn als je naar benede swipet"):
+            # het vlak onder de foto ligt erboven en dekt de naad met 2px eigen kleur; de knop blijft 32 onder de foto.
+            check(f"TT-472: {woord} op {breed}: het vlak onder de foto dekt de naad (boven de foto, 2px eigen kleur), knop 32 onder de foto",
+                  x["naad"][0] == "relative" and "0px -2px 0px 0px" in x["naad"][1] and x["naad"][2] == 32, str(x["naad"]))
             check(f"TT-472: {woord} op {breed}: één laag, alleen de foto van {woord} gevraagd",
                   x["lagen"] == 1 and x["fotos"] == [f"{woord}.jpg"], str(x)[:300])
             check(f"TT-472: {woord} op {breed}: een gedeelde link wijst naar de app, niet naar de pagina",
