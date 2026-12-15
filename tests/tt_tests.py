@@ -5755,6 +5755,20 @@ window.TT_STUB.fnAntwoord = {};
             c.close()
         check("TT-731: de kop van de tweede pagina staat altijd onder het woordmerk, ook op een lage telefoon (360×520, 390×600)",
               not laag731, json.dumps(laag731))
+        # TT-748 (besluiten Ronald 15-12-2026: "hou ongeveer deze lijn aan" en "ad 2. ja"): de foto staat vast aan de
+        # bovenkant, ook bij het inzoomen; zo ligt de bovenkant van het hoofd op elke telefoonhoogte even ver onder de
+        # regel onder het woordmerk. 8D TT-748: met "midden op 30%" schoof alles op een lage telefoon 54px omhoog.
+        boven748 = []
+        for (w, h) in [(360, 780), (390, 664), (390, 844), (430, 932)]:
+            c, pg, fo, _ = ctx49(w, h)
+            m = pg.evaluate("""() => { const i = document.querySelector('#landingDias .landing-dia img'), f = document.querySelector('.landing-foto');
+              const cs = getComputedStyle(i); return { pos: cs.objectPosition, oorsprong: cs.transformOrigin.split(' ')[1],
+                imgTop: Math.round(i.getBoundingClientRect().top), fotoTop: Math.round(f.getBoundingClientRect().top) }; }""")
+            if not (m["pos"] == "50% 0%" and m["oorsprong"] == "0px" and m["imgTop"] == m["fotoTop"] == 0 and not fo):
+                boven748.append({"w": w, "h": h, **m, "fouten": fo})
+            c.close()
+        check("TT-748: de foto staat vast aan de bovenkant, ook bij het inzoomen, op 360×780, 390×664, 390×844 en 430×932",
+              not boven748, json.dumps(boven748))
         check("twee pagina's die elk het scherm vullen en vastklikken, op 375×667, 390×844, 430×932 en een laptop (1280×800), licht en donker; zonder onderbalk (besluit Ronald 06-10-2026; TT-731, Ronald 06-12-2026: \"maak het 2 afzonderlijke pagina's\"); TT-731 (12-12-2026): de foto even hoog als vóór (654 op 390×844), verloop naar het donkere vlak, in licht en donker gelijk, de knop 32 onder de foto, pagina 2 in het midden",
               not past49, json.dumps(past49)[:400])
         # Bij "minder beweging" wisselt er niets vanzelf.
