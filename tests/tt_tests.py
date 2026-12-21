@@ -500,6 +500,17 @@ def blok1_statisch():
     check("TT-483b: core.js meldt elke weigering aan het foutenlog (bron csp:, buiten de teller van 20)",
           "function ttCspMelden" in core and "'csp:' + soort" in core
           and "window.ttCspWeigeringen = { push: ttCspMelden }" in core, "")
+    # TT-658 punt 4 en TT-759 (onderhoudsronde 21-12-2026, besluiten Ronald 21-12-2026):
+    # een overgang noemt zijn eigenschappen (huisstijl §3.20), en een tekstvak met een
+    # hoogste hoogte (veldGroeit() laat het dan zelf scrollen) neemt de laag erachter
+    # niet mee.
+    css759 = re.sub(r"/\*.*?\*/", "", open(os.path.join(ROOT, "styles.css"), encoding="utf-8").read(), flags=re.S)
+    check("TT-658: geen `transition: all` in styles.css",
+          not re.search(r"transition(?:-property)?\s*:\s*all\b", css759),
+          str(re.findall(r"[^{}]*\{[^{}]*transition(?:-property)?\s*:\s*all\b", css759))[:300])
+    zonder759 = [m.group(1).strip() for m in re.finditer(r"([^{}]*\btextarea\b[^{}]*)\{([^{}]*)\}", css759)
+                 if "max-height" in m.group(2) and "overscroll-behavior" not in m.group(2)]
+    check("TT-759: elk tekstvak met een hoogste hoogte heeft overscroll-behavior", not zonder759, str(zonder759)[:300])
 
 
 # --------------------------------------------------------------------------
