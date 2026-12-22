@@ -11420,6 +11420,44 @@ window.TT_STUB.fnAntwoord = {};
         check("Enter kiest nooit uit een dichte lijst", d98["dicht"] == "2522", j98("dicht"))
         check("een bewaarde zoekopdracht met een postcode bewaart de plaats: 'Den Haag'",
               d98["tekst"] == "Den Haag", j98("tekst"))
+        # TT-760 (22-12-2026): de getypte plaats zelf staat bovenaan en Enter kiest hem; was: op alfabet de eerste
+        # ("Delft" gaf Assendelft). De stub filtert niet; hier een lijst die dat doet zoals de database, met de grens van 50.
+        p98.evaluate(r"""() => {
+          const S = window.TT_STUB, echt = db.from.bind(db);
+          const rij = (city, alt = '') => ({ city, alternatieve_schrijfwijzen: alt });
+          const rijen = [...Array(60)].map((_, i) => rij('Barendrecht ' + i)).concat(
+            ['Assendelft', 'Delft', 'Delfgauw', 'Den Hoorn', 'Hoorn', 'Hoornaar', 'Beneden-Leeuwen', 'Ede', 'Edam', 'Appingedam', 'Bosschenhoofd', 'Oss', 'Echt', 'Echtenerbrug'].map(c => rij(c)),
+            [rij('Luchthaven Schiphol', 'LUCHTH SCHIPHOL'), rij('Rijp', 'DE RYP')]);
+          S.rpcResults.tt_resolve_search_origin = () => [{ lat: 52, lng: 4.36 }];
+          window.__storing = false;
+          db.from = t => t !== 'postcode_cache' ? echt(t) : (() => {
+            let pat = '', max = 1e9, volg = false;
+            const b = { select() { return b; }, or(s) { pat = s.match(/city\.ilike\."([^"]*)"/)[1]; return b; }, order() { volg = true; return b; },
+              ilike(_k, p) { pat = p; return b; }, eq() { return b; }, maybeSingle() { return Promise.resolve({ data: null, error: null }); },
+              limit(n) { max = n; return b; },
+              then(ok, nee) {
+                const re = new RegExp('^' + pat.toLowerCase().replace(/%/g, '.*') + '$');
+                let d = rijen.filter(r => re.test(r.city.toLowerCase()) || re.test(r.alternatieve_schrijfwijzen.toLowerCase()));
+                if (volg) d = d.slice().sort((x, y) => x.city < y.city ? -1 : 1);
+                return Promise.resolve(window.__storing ? { data: null, error: { message: 'stuk' } } : { data: d.slice(0, max), error: null }).then(ok, nee); } };
+            return b; })();
+        }""")
+        r760 = {}
+        for q in ("Delft", "delft", "Hoorn", "Ede", "Oss", "Echt", "Del", "de ryp"):
+            p98.evaluate("() => { const v = document.getElementById('filterCity'); v.value = ''; v.dispatchEvent(new Event('input')); v.focus(); }")
+            p98.keyboard.type(q, delay=20); p98.wait_for_timeout(700)
+            lijst = p98.evaluate("() => [...document.querySelectorAll('#acFilterCityList .ac-item')].map(e => e.textContent)")
+            p98.keyboard.press("Enter"); p98.wait_for_timeout(300)
+            r760[q] = {"lijst": lijst, "na": p98.evaluate("() => document.getElementById('filterCity').value")}
+        j760 = json.dumps(r760, ensure_ascii=False)
+        check("TT-760: de plaats die je typt en Enter blijft die plaats: Delft, Hoorn, Ede, Oss en Echt (ook in kleine letters)",
+              all(r760[q]["na"].lower() == q.lower() and r760[q]["lijst"][:1] == [r760[q]["na"]] for q in ("Delft", "delft", "Hoorn", "Ede", "Oss", "Echt")), j760[:900])
+        check("TT-760: daarna de plaatsen die ermee beginnen, dan de rest, op alfabet",
+              r760["Hoorn"]["lijst"] == ["Hoorn", "Hoornaar", "Den Hoorn"] and r760["Del"]["lijst"] == ["Delfgauw", "Delft", "Assendelft"], j760[:900])
+        check("TT-760: een andere schrijfwijze telt mee als de plaats zelf ('de ryp' geeft Rijp)", r760["de ryp"]["lijst"][:1] == ["Rijp"], j760[:900])
+        st760 = p98.evaluate("""async () => { window.__storing = true; const v = document.getElementById('filterCity'); v.value = 'Edam'; v.dispatchEvent(new Event('input'));
+            await new Promise(r => setTimeout(r, 700)); return [document.getElementById('acFilterCityList').classList.contains('open'), v.value]; }""")
+        check("TT-760: bij een storing geen lijst, en het veld houdt de tekst", st760 == [False, "Edam"], json.dumps(st760))
         check("blok 98: geen paginafouten", not f98, "; ".join(f98)[:300])
         c98.close()
 
@@ -22420,6 +22458,9 @@ S.data.prikbord_zoek = [];
           pbMijnOpen = null; pbZetTab('mijn'); await w(500);
           u.duiding.mijn = $('pbDuiding').textContent;
           const kaarten = [...document.querySelectorAll('#pbMijnLijst .pb-kaart-oproep')];
+          // TT-761: tussen twee kaarten 8 (huisstijl §2.5, "Tussen twee vlakken").
+          const ruimtes = id => { const k = [...document.querySelectorAll('#' + id + ' .pb-kaart-oproep')].map(e => e.getBoundingClientRect()); return k.slice(1).map((r, i) => Math.round((r.top - k[i].bottom) * 10) / 10); };
+          u.ruimteMijn = ruimtes('pbMijnLijst');
           u.mijn = { dicht: kaarten.every(k => !k.querySelector('.pb-kandidaat')),
             regels: kaarten.map(k => [tekst(k.querySelector('.pb-regel-kort')), tekst(k.querySelector('.pb-rechts'))]) };
           pbMijnKlap('o9'); await w(100);
@@ -22503,6 +22544,7 @@ S.data.prikbord_zoek = [];
           // --- Mijn Reacties ---
           pbZetTab('reacties'); await w(500);
           u.duiding.reacties = $('pbDuiding').textContent;
+          u.ruimteReacties = ruimtes('pbReactiesLijst');
           u.reacties = [...document.querySelectorAll('#pbReactiesLijst .pb-kaart-oproep')].map(k => [tekst(k.querySelector('.result-row-naam')), tekst(k.querySelector('.pb-regel-kort')), tekst(k.querySelector('.pb-rechts'))]);
           u.reactiesVerwacht = pbReacties.map(r => [r.oproep.naam, pbWatTitel(r.oproep)]);
           u.reactiesFoto = document.querySelectorAll('#pbReactiesLijst .result-row-avatar').length;
@@ -22676,6 +22718,8 @@ S.data.prikbord_zoek = [];
     check("TT-396 cluster 2: zonder kandidaten: Oproep verwijderen? en de knop kan meteen", wg["zonder"] == {"kop": "Oproep verwijderen?", "zin": "Er zijn geen reacties. Je oproep verdwijnt.", "knopAan": True, "keuzes": 0}, j(wg["zonder"]))
     check("TT-396 cluster 2 en deel 4: Mijn Reacties zonder datum, rechts Reactie verstuurd · Je bent uitgenodigd · Gesloten (sessie 206: \"ad 1. rechts\"; sessie 221: de afloopdatum nergens)",
           [x[2:] for x in u["reacties"]] == [["Reactie verstuurd"], ["Je bent uitgenodigd"], ["Gesloten"]], j(u["reacties"]))
+    check("TT-761: tussen de kaarten onder Mijn oproepen en Mijn reacties staat 8",
+          len(u["ruimteMijn"]) > 0 and len(u["ruimteReacties"]) > 0 and set(u["ruimteMijn"] + u["ruimteReacties"]) == {8}, j([u["ruimteMijn"], u["ruimteReacties"]]))
     check("TT-396 Mijn reacties: bovenaan de naam van wie de oproep plaatste, daaronder wat hij zoekt; geen foto (besluit Ronald 07-12-2026, sessie \"prikbord rust\": \"ja\" en \"ja, laat de foto weg.\")",
           [x[:2] for x in u["reacties"]] == u["reactiesVerwacht"] and u["reactiesFoto"] == 0, j([u["reacties"], u.get("reactiesVerwacht"), u.get("reactiesFoto")]))
     check("TT-396 cluster 2, deel 4 en sessie 235 ad 1 (360 breed): Mijn Reacties open: je eigen bericht en de knoppen, Oproep bekijken breed; Naar het gesprek past niet naast Intrekken, dus onder elkaar; geen tekst op twee regels; een gesloten oproep zonder knoppen",
