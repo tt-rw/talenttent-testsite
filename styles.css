@@ -2162,6 +2162,11 @@
 
 
 
+  img:not([src]) { visibility: hidden; }
+
+
+
+
 
 
   .foto-wazig {

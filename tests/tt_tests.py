@@ -8886,9 +8886,13 @@ window.TT_STUB.fnAntwoord = {};
             + profielHoesHTML({ foto: null, naam: 'x', regels: '', knoppen: '', media: [{ media_type: 'foto', url: O + 'media/u1/3_c.jpg', in_banner: true }, { media_type: 'video', url: O + 'media/u1/4_d.mp4', in_banner: true }] })
             + `<img ${kleinFotoAttr('https://img.youtube.com/vi/abc/hqdefault.jpg')} alt=""><img ${fotoBronAttr('blob:http://x/1')} alt="">`;
           u.direct = [...vak.querySelectorAll('img,video')].map(e => e.getAttribute('src') || 'data:' + e.dataset.ttFoto);
+          // TT-763: zolang de link ontbreekt, tekent de browser geen kapot plaatje met de naam.
+          const zicht = () => [...vak.querySelectorAll('img')].map(e => [e.hasAttribute('src'), getComputedStyle(e).visibility]);
+          u.zichtVoor = zicht();
           for (let i = 0; i < 20 && vak.querySelector('[data-tt-foto]'); i++) await w(50);
           u.na = [...vak.querySelectorAll('img,video')].map(e => e.getAttribute('src'));
           u.over = vak.querySelectorAll('[data-tt-foto]').length;
+          u.zichtNa = zicht();
           u.video = (vak.querySelector('video') || {}).getAttribute ? vak.querySelector('video').getAttribute('src') : null;
           u.tekenen1 = tekenen().map(c => ({ b: c.bucket, n: c.paden.length, sec: c.sec, paden: c.paden }));
           const img = vak.querySelector('img');
@@ -8935,6 +8939,10 @@ window.TT_STUB.fnAntwoord = {};
         prot105 = [x for x in d105["na"] if x and not x.startswith("https://img.youtube.com/") and not x.startswith("blob:")]
         check("afgeschermd: profielfoto's, mediategel, banner in de hoes (foto en video) krijgen een tijdelijke link",
               d105["over"] == 0 and len(prot105) == 5 and all(teken105(x) for x in prot105) and None not in d105["na"], j105)
+        check("TT-763: een foto zonder link is onzichtbaar (geen kapot plaatje met de naam), met link zichtbaar",
+              sum(1 for bron, _ in d105["zichtVoor"] if not bron) >= 4
+              and all(z == ("visible" if bron else "hidden") for bron, z in d105["zichtVoor"])
+              and all(bron and z == "visible" for bron, z in d105["zichtNa"]), j105)
         check("afgeschermd: YouTube en een voorbeeld (blob) blijven ongewijzigd",
               "https://img.youtube.com/vi/abc/hqdefault.jpg" in d105["na"] and "blob:http://x/1" in d105["na"], j105)
         check("afgeschermd: de video houdt zijn #t=0.1 (eerste beeld)", teken105(d105["video"]) and d105["video"].endswith("#t=0.1"), j105)
