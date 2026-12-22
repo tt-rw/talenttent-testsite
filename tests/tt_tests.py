@@ -80,7 +80,7 @@ results = []
 
 
 # TT-543 onderdeel 6 (besluit Ronald 12-11-2026, O-4: "a"): een keuze met uitleg in het menu van Status en Bandstatus.
-UITLEG_GOED = {"naamEenRegel": True, "letter": ["12px"], "kleurAlsTegel": True, "minstens44": True, "hoogteUitleg": [50, 50, 50], "onderNaam": True}  # TT-605: elke stand heeft een uitleg  # 50px: 6 + 22 + 0 + 16 + 6 (TT-543 laag 3, 3-12 A; was 58px met 8px)
+UITLEG_GOED = {"naamEenRegel": True, "letter": ["12px"], "kleurAlsTegel": True, "minstens44": True, "hoogteUitleg": [54, 54, 54], "onderNaam": True}  # TT-605: elke stand heeft een uitleg  # 54px: 8 + 22 + 0 + 16 + 8 (TT-598, besluit Ronald 22-12-2026 op beeld; was 50px met 6; 0 tussen naam en uitleg blijft, 3-12 A)
 
 
 def korte_link(url, soort, doel, codes):
@@ -6197,8 +6197,8 @@ window.TT_STUB.fnAntwoord = {};
         goud55 = "rgb(255, 184, 28)"
         check("titel 'Profielvolledigheid' in goud, geen vinkjes en geen tiptekst meer",
               all(d55[k]["label"] == "Profielvolledigheid" and d55[k]["labelKleur"] == goud55 and d55[k]["vinkjes"] == 0 and d55[k]["tip"] == 0 for k in d55), json.dumps(d55))
-        check("het percentage staat direct achter het gele stuk (6px), in goud",
-              d55["half"]["finish"] == 6 and d55["vol"]["finish"] == 6 and d55["half"]["pct"] == "50%" and d55["half"]["pctKleur"] == goud55, json.dumps(d55))
+        check("het percentage staat direct achter het gele stuk (8px, TT-598), in goud",
+              d55["half"]["finish"] == 8 and d55["vol"]["finish"] == 8 and d55["half"]["pct"] == "50%" and d55["half"]["pctKleur"] == goud55, json.dumps(d55))
         check("0%: geen geel stuk; 100%: geen grijze rest; het percentage blijft binnen de rand",
               not d55["nul"]["fill"] and d55["nul"]["rest"] and d55["vol"]["fill"] and not d55["vol"]["rest"]
               and all(d55[k]["binnenRand"] for k in d55) and d55["vol"]["pct"] == "100%", json.dumps(d55))
@@ -10058,7 +10058,7 @@ window.TT_STUB.fnAntwoord = {};
               d85["tegel"]["titel"] == "Status" and d85["tegel"]["sub"] == "Tijdelijk niet beschikbaar" and d85["tegel"]["oud"] == [], j85("tegel"))
         check("Status: het menu van Bandstatus, tekst links (huisstijl §3.4), met de uitleg voor een muzikant (TT-605, besluit Ronald 14-11-2026: \"zinnen 3 is beter.\")",
               {k: v for k, v in d85["menu"].items() if k != "uitleg"} == {"open": True, "regels": [["Actief", "zichtbaar en uit te nodigen"], ["Tijdelijk niet beschikbaar", "zichtbaar, even geen uitnodigingen"], ["Inactief", "onzichtbaar"]], "gekozen": 1, "tekstLinks": True}, j85("menu"))
-        check("Status (O-4, 390px): de naam op één regel, de uitleg 12px grijs eronder zoals onder een tegel, op de linkerlijn; een regel met uitleg 50px (3-12 A), de andere 44px",
+        check("Status (O-4, 390px): de naam op één regel, de uitleg 12px grijs eronder zoals onder een tegel, op de linkerlijn; een regel met uitleg 54px (3-12 A, TT-598), de andere 44px",
               d85["menu"]["uitleg"] == UITLEG_GOED, j85("menu"))
         check("een keuze werkt meteen: de kolom stand, de tegel en de melding 'Wijzigingen opgeslagen.' (zoals Bandstatus)",
               d85["naInactief"] == {"rij": "inactief", "tegel": "Inactief", "toast": "Wijzigingen opgeslagen."}
@@ -18469,7 +18469,7 @@ def blok_tt543_onderdeel6_blok3():
                                                         ["Bandprofiel verwijderen", "permanent verwijderen van Nachtploeg"]], j("tegels"))
     check("Bandstatus: het keuzemenu onder de tegel, tekst links, drie standen met de uitleg voor een band (TT-605, besluit Ronald 14-11-2026: \"ja\"); Actief gekozen",
           {k: v for k, v in d["menu"].items() if k != "uitleg"} == {"open": True, "regels": [["Actief", "zichtbaar"], ["Tijdelijk niet beschikbaar", "zichtbaar, maar even niet actief"], ["Inactief", "onzichtbaar"]], "gekozen": 0, "tekstLinks": True}, j("menu"))
-    check("Bandstatus (O-4, 390px): de naam op één regel, de uitleg 12px grijs eronder zoals onder een tegel, op de linkerlijn; een regel met uitleg 50px (3-12 A), de andere 44px",
+    check("Bandstatus (O-4, 390px): de naam op één regel, de uitleg 12px grijs eronder zoals onder een tegel, op de linkerlijn; een regel met uitleg 54px (3-12 A, TT-598), de andere 44px",
           d["menu"]["uitleg"] == UITLEG_GOED, j("menu"))
     check("8D (O-7): 'Zeker?' bij een cover in Onze muziek staat op de rechterlijn van het kruisje (0px), met de vaste opmaak (setlist-zeker, geen opmaak in de regel), tikvlak 44px",
           d["coverZeker"] == {"tekst": "Zeker?", "verschil": 0, "stijlInRegel": None, "klasse": True, "hoogte": 44}, j("coverZeker"))
@@ -19402,7 +19402,7 @@ def blok_tt543_laag3():
         breed = m["tegel"] * 0.75
         check(f"{b}px: het menu van Account verwijderen is 3/4 van de tegel, of net zo breed als de langste keuze als die niet past, in het midden (3-11 B)",
               abs(m["links"] - m["rechts"]) <= 1 and (abs(m["menu"] - breed) <= 1 or m["menu"] > breed) and m["menu"] <= m["tegel"] and len(set(m["rijen"][:3])) == 1, json.dumps(m))
-        check(f"{b}px: in een menu staat de uitleg 0px onder de keuze, de rij 50px hoog (3-12 A)", set(m["uitleg"]) == {0} and 50 in m["rijen"], json.dumps(m))
+        check(f"{b}px: in een menu staat de uitleg 0px onder de keuze, de rij 54px hoog (3-12 A, TT-598)", set(m["uitleg"]) == {0} and 54 in m["rijen"], json.dumps(m))
         check(f"{b}px: Mijn bands 16px tussen twee banden; Berichten 8px tussen twee rijen (3-2)", uitslag[(b, "mijn-bands")]["bandenGap"] == "16px" and uitslag[(b, "berichten")]["rijTussen"] == 8, "")
         check(f"{b}px: van beeld of icoon tot tekst 16px in een rij (3-7)",
               set(uitslag[(b, "berichten")]["rijGap"]) == {"16px"} and set(uitslag[(b, "zoeken-start")]["zoekGap"]) == {"16px"}
@@ -19440,6 +19440,65 @@ def blok_tt595_tt596():
     for n, t in js.items():
         f += [n + ": " + m.group(0) for m in re.finditer(r"style=\\?[\"'][^\"']*" + afst, t)]
     check("TT-595: geen marge, opvulling of tussenruimte van 20px meer (styles.css en elke stijl in de regel)", not f, str(f[:6]))
+    # TT-598 (besluiten Ronald 22-12-2026: "één vaste afrondregel (naar het dichtstbijzijnde veelvoud van 4, bij twijfel
+    # naar boven)" en "ad 1. ja, zoals nieuw."): elke afstand is een veelvoud van 4. Hieronder de maten die blijven:
+    # uitgerekend (een knop, veld of rij van precies 44, een teken op zijn lijn, de onderbalk) of al besloten
+    # (inspringing 10, een laag bericht). Een nieuwe afwijking zakt; een regel die niet meer bestaat, gaat uit de lijst.
+    BLIJFT = {
+        '#bcCoversLijst > .profile-song-row | padding: 22px 0',
+        '.bottom-nav-btn | gap: 3px',
+        '.bottom-nav-btn | margin: 6px 4px',
+        '.btn.btn-bezig::after | margin: -10px 0 0 -10px',
+        '.hoes .profiel-knoppen | margin: -22px 0 0',
+        '.hoes-pijl | margin-top: -22px',
+        '.kop-terug | margin-left: -5px',
+        '.landing-gezocht a | margin: -14px 0',
+        '.landing-knop, .landing-wat-knop | padding-bottom: 11px',
+        '.landing-knop, .landing-wat-knop | padding-top: 11px',
+        '.landing-wat-knop.btn-ghost | padding-bottom: calc(11px - var(--line))',
+        '.landing-wat-knop.btn-ghost | padding-top: calc(11px - var(--line))',
+        '.media-rij input.media-rij-url:focus | padding: 4px 6px',
+        '.media-rij input.nummer-titel:focus | padding: 4px 6px',
+        '.message-bubble | padding: 6px 10px',
+        '.message-bubble-time | margin: 7px 0 0 10px',
+        '.messages-composer-row textarea | padding: 10px 16px',
+        '.messages-day-divider | margin: 12px 0 6px',
+        '.mm-gekozen .song-remove | margin: -4px -14px -4px 0',
+        '.nav-menu-btn | padding: 8px 10px',
+        '.pb-getal | padding: 1px 6px',
+        '.pb-lees-knop | margin: 0 25px 24px',
+        '.picker-badge | padding: 6px 26px 6px 10px',
+        '.picker-badge.has-level | padding: 8px 26px 6px 10px',
+        '.picker-field | padding: 10px var(--field-inset)',
+        '.picker-list-item | padding: 14px 10px',
+        '.picker-list-item.selected | padding-left: 7px',
+        '.profiel-knoppen .deel-knop:last-child | padding-right: 9px',
+        '.profiel-knoppen .nav-menu-btn | padding-left: 9px',
+        '.profiel-knoppen .nav-menu-btn | padding-right: 9px',
+        '.profiel-knoppen | margin: -14px 0',
+        '.search-mode-tab | padding: 10px 8px',
+        '.setlist-artiest | padding-right: 22px',
+        '.setlist-kop | padding: 0 17px 8px 0',
+        '.setlist-rij | padding: 12px 16px 3px 16px',
+        '.song-remove.setlist-zeker | padding: 0 15px 0 0',
+        '.unread-badge | padding: 1px 6px',
+        '.zoek-wissen-knop | margin-right: 2.5px',
+    }
+    nu = set()
+    for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", zonder):
+        sel = " ".join(m.group(1).split(";")[-1].split())
+        for d in re.finditer(r"(?<![\w-])((?:margin|padding|gap|row-gap|column-gap)(?:-[a-z]+)?)\s*:\s*([^;]+)", m.group(2)):
+            if any(float(x) % 4 and float(x) not in (1, 2) for x in re.findall(r"(?<![\w.#])(\d+(?:\.\d+)?)px", d.group(2))):
+                nu.add(f"{sel} | {d.group(1)}: {' '.join(d.group(2).split())}")
+    check("TT-598: elke afstand is een veelvoud van 4, behalve de vastgelegde uitzonderingen", not (nu - BLIJFT), str(sorted(nu - BLIJFT)[:6]))
+    check("TT-598: de lijst met uitzonderingen klopt met styles.css", not (BLIJFT - nu), str(sorted(BLIJFT - nu)[:6]))
+    f = []
+    for n, t in [("index.html", html)] + list(js.items()):
+        for m in re.finditer(r"style=\\?[\"']([^\"']*)", t):
+            for d in re.finditer(r"(?<![\w-])(?:margin|padding|gap)(?:-[a-z]+)?\s*:\s*([^;]+)", m.group(1)):
+                if any(float(x) % 4 and float(x) not in (1, 2) for x in re.findall(r"(?<![\w.#])(\d+(?:\.\d+)?)px", d.group(1))):
+                    f.append(n + ": " + d.group(0))
+    check("TT-598: ook een stijl in de regel heeft alleen veelvouden van 4", not f, str(f[:6]))
     # Dode regels weg (besluit Ronald 14-11-2026: "ja, dode code hoort niet in de app").
     dood = [x for x in ("header { padding: 16px 20px 12px; }", ".nav-btn", ".nav-spacer", ".app-nav {", ".app-nav::")
             if x in zonder]
@@ -23651,7 +23710,7 @@ S.data.prikbord_zoek = [];
     check("TT-704: het rode getal volgt het spoor: de nieuwe kandidaat heeft \"Nieuw\" en een rood 1 (besluit Ronald sessie 229, op het beeld: \"ad 1. ja\")",
           t.get("getalKandidaat") == ["1"], j(t))
     check("TT-704: het rode 1 staat op dezelfde lijn als \"Nieuw\" (midden gelijk), met dezelfde ruimte als tussen naam en \"Nieuw\"",
-          (t.get("lijn") or {}).get("midden") == 0 and (t.get("lijn") or {}).get("tussen") == (t.get("lijn") or {}).get("naamNieuw") == 14, j(t.get("lijn")))
+          (t.get("lijn") or {}).get("midden") == 0 and (t.get("lijn") or {}).get("tussen") == (t.get("lijn") or {}).get("naamNieuw") == 16, j(t.get("lijn")))
     check("TT-704: het rode getal staat ook op de kaart van elke oproep met een nieuwe kandidaat, ook dicht (besluit Ronald sessie 229: \"ad 2. ja\"); past een titel niet, dan de korte vorm (sessie 205)",
           t.get("kaartGetal") == {"pbMijn-o9": "1", "pbMijn-o8": "1"} and t.get("titelPast"), j(t))
     check("TT-704: een tik op de kandidaat toont zijn bericht en vraagt \"gezien\" (stap 4)",
