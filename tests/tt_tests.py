@@ -2902,9 +2902,19 @@ def blok_browser():
           r.naVerkeerd = wachtwoordCalls();
           window.TT_STUB.authError = null;
 
+          // TT-777: de server weigert het huidige wachtwoord; de zin staat bij dat veld, zonder toast.
+          window.TT_STUB.updateUserError = { code: 'current_password_invalid', status: 400, message: 'Current password required when setting new password.' };
+          document.getElementById('appToast').classList.remove('visible');
+          h.value = 'verkeerd1'; p1.value = 'nieuwgeheim1';
+          await wijzigWachtwoord();
+          r.serverHuidig = fout(h); r.serverToast = document.getElementById('appToast').classList.contains('visible');
+          r.serverVeld = h.value === 'verkeerd1' && p1.value === 'nieuwgeheim1';
+          window.TT_STUB.updateUserError = null; window.TT_STUB.calls.length = 0;
+
           h.value = 'goedgeheim'; p1.value = 'nieuwgeheim1';
           await wijzigWachtwoord();
           r.naGoed = wachtwoordCalls();
+          r.meegestuurd = window.TT_STUB.calls.filter(c => c.name === 'updateUser').map(c => c.attrs.current_password);
           r.melding = document.getElementById('igMelding').textContent;
           r.veldenLeeg = !h.value && !p1.value;
           return r;
@@ -2918,6 +2928,10 @@ def blok_browser():
               wachtwoord["verkeerdHuidig"]
               and "hoort niet bij het e-mailadres" in wachtwoord["verkeerdHuidig"]
               and wachtwoord["naVerkeerd"] == 0, json.dumps(wachtwoord))
+        check("TT-777: het huidige wachtwoord gaat mee naar de server; weigert die, dan staat de zin bij dat veld",
+              wachtwoord["meegestuurd"] == ["goedgeheim"] and wachtwoord["serverHuidig"]
+              and "hoort niet bij het e-mailadres" in wachtwoord["serverHuidig"]
+              and not wachtwoord["serverToast"] and wachtwoord["serverVeld"], json.dumps(wachtwoord))
         check("met het juiste huidige wachtwoord gaat de wijziging door en blijf je ingelogd",
               wachtwoord["naGoed"] == 1 and "wachtwoord is gewijzigd" in wachtwoord["melding"]
               and "ingelogd" in wachtwoord["melding"] and wachtwoord["veldenLeeg"],
@@ -14151,6 +14165,15 @@ def blok_tt481():
           await saveNewPassword();
           u.herstel = { tekst: regel('resetPassword1'), toast: toastAan() };
           S.updateUserError = null; clearFieldErrors(document);
+          // TT-777 (audit): na de herstelmail meteen een gewone inlog met het nieuwe wachtwoord; mislukt die, dan merkt de gebruiker niets.
+          const toonEcht = window.showView; window.showView = () => {};   // de sprong naar Mijn Profiel (2 s later) hoort niet bij dit blok
+          currentUser = { id: 'u1', email: 'sanne@talenttent.org' };
+          const inl = () => S.calls.filter(c => c.name === 'signInWithPassword').map(c => c.email);
+          S.calls.length = 0; toastWeg(); $('resetPassword1').value = 'nieuwgeheim1'; await saveNewPassword();
+          u.naHerstel = [inl(), !$('resetOpgeslagen').hidden, toastAan()];
+          S.authError = { message: 'stuk' }; $('resetPassword1').value = 'nieuwgeheim2'; await saveNewPassword();
+          u.naHerstelStuk = [!$('resetOpgeslagen').hidden, toastAan(), regel('resetPassword1')]; S.authError = null;
+          await w(2300); window.showView = toonEcht;
 
           // Instellingen: wachtwoord wijzigen en e-mailadres wijzigen
           currentUser = { id: 'u1', email: 'sanne@talenttent.org' };
@@ -14221,6 +14244,8 @@ def blok_tt481():
           r["aanmelden"]["ok"] is None and r["aanmelden"]["tekst"] == ZWAK and not r["aanmelden"]["toast"]
           and r["aanmelden"]["log"] == 0 and not r["aanmelden"]["overlay"], j)
     check("de foutpagina bij opslaan gebruikt de nieuwe tekst", ACCOUNT + "." in r["overlay"], r["overlay"])
+    check("TT-777: na een nieuw wachtwoord uit de herstelmail logt de app gewoon in met het nieuwe wachtwoord; mislukt dat, dan merkt de gebruiker niets",
+          r["naHerstel"] == [["sanne@talenttent.org"], True, False] and r["naHerstelStuk"] == [True, False, None], json.dumps([r["naHerstel"], r["naHerstelStuk"]]))
     check("nieuw wachtwoord (herstel): te makkelijk staat bij het veld, geen toast",
           r["herstel"]["tekst"] == ZWAK and not r["herstel"]["toast"], j)
     check("Instellingen, wachtwoord wijzigen: te makkelijk staat bij het veld, geen toast",
@@ -20014,6 +20039,11 @@ def blok_bundel_e():
           S.errors.musicians = { code: 'P0001', message: GROEP_DB, hint: 'TT-625' };
           zet('wbjBirthDate', '27-08-1969'); await saveWieBenJe(); await w();
           u.database = msg('wbjBirthDate'); delete S.errors.musicians;
+          // TT-779: idem voor de gebruikersnaam, zonder melding bovenin.
+          const t779 = toasts.length;
+          S.errors.musicians = { code: 'P0001', message: 'Kies een beschikbare gebruikersnaam', hint: 'TT-779' };
+          zet('wbjBirthDate', '26-08-1969'); await saveWieBenJe(); await w();
+          u.database779 = [msg('wbjUsername'), toasts.length - t779]; delete S.errors.musicians;
           // Melden: zonder reden de fout onder de keuzes; een keuze haalt hem weg.
           toasts.length = 0;
           await openMeldModal('muzikant', 'm2', 'Rafaela'); await w();
@@ -20042,6 +20072,8 @@ def blok_bundel_e():
           u["naar14"] == GROEP and u["naar17"] == GROEP and u["naar12"] == "Je moet minimaal 13 jaar zijn om een profiel aan te maken"
           and u["updatesNaWeigeren"] == 0 and not u["toasts2"], j)
     check("TT-625: een tikfout binnen dezelfde leeftijdsgroep (40 naar 41) wordt opgeslagen", u["opgeslagen"] == "1969-08-28", j)
+    check("TT-779: weigert de database de gebruikersnaam, dan staat de zin bij dat veld, zonder melding bovenin",
+          u["database779"] == ["Kies een beschikbare gebruikersnaam", 0], str(u["database779"]))
     check("TT-625: weigert de database (hint TT-625), dan staat haar zin onder het veld", u["database"] == GROEP, j)
     check("TT-626: de teller staat bij het openen al bij een bio van 900 tekens; bij 799 verborgen, bij 800 '800/1000'",
           u["tellerBijOpenen"] == "900/1000" and u["teller799"] is True and u["teller800"] == "800/1000", j)
@@ -20084,6 +20116,9 @@ def blok_bundel_d():
           u.namen = Object.fromEntries(['JandeGroot', 'Modderman', 'Teamspeler', 'DrumModus', 'Steam_Jazz', 'Grootveld', 'Staffhorst',
             'SoundSystemJay', 'Systeemband', 'Timo_drums', 'root', 'Root', 'mod_jan', 'Team_Jan', 'Mod123', 'Jan_Staff', '7owner7',
             'SuperAdmin92', 'TalentTent_Support', 'TT_Developer', 'Beheerder1'].map(n => [n, isReservedUsername(n)]));
+          // TT-779: de database heeft dezelfde lijst (tt_gebruikersnaam_bewaken) en geeft dezelfde zinnen.
+          u.lijst = [RESERVED_USERNAME_WORDS.join('|'), RESERVED_USERNAME_LOSSE_WOORDEN.join('|'), STAFF_USERNAME_EXCEPTIONS.length, String(usernameFormatValid).match(/\/\^.*\$\//)[0]];
+          u.zin779 = friendlyErrorMessage({ hint: 'TT-779', message: 'Kies een beschikbare gebruikersnaam' }, 'opslaan');
           // TT-660: geen leeftijd bij een datum die niet bestaat.
           u.leeftijd = [leeftijdUitVeld('31-02-2005'), leeftijdUitVeld('29-02-2005'), leeftijdUitVeld(''), leeftijdUitVeld('01-01-20'), typeof leeftijdUitVeld('01-01-2000')];
           showView('register'); await w();
@@ -20266,6 +20301,10 @@ def blok_bundel_d():
     j = json.dumps(u, ensure_ascii=False)
     nee = ['JandeGroot', 'Modderman', 'Teamspeler', 'DrumModus', 'Steam_Jazz', 'Grootveld', 'Staffhorst', 'SoundSystemJay', 'Systeemband', 'Timo_drums']
     ja = ['root', 'Root', 'mod_jan', 'Team_Jan', 'Mod123', 'Jan_Staff', '7owner7', 'SuperAdmin92', 'TalentTent_Support', 'TT_Developer', 'Beheerder1']
+    check("TT-779: de lijst met geweigerde gebruikersnamen in de app is de vastgelegde lijst (deze test ziet de database niet: wijzig ook tt_gebruikersnaam_bewaken en draai de proef met 20.000 namen)",
+          u["lijst"] == ["admin|administrator|beheer|beheerder|moderator|moderatie|support|helpdesk|klantenservice|eigenaar|official|officieel|medewerker|webmaster|superuser|developer|ontwikkelaar",
+                         "mod|root|team|staff|owner", 0, "/^[A-Za-z0-9_]{3,20}$/"], json.dumps(u["lijst"]))
+    check("TT-779: weigert de database een gebruikersnaam, dan leest de gebruiker die zin", u["zin779"] == "Kies een beschikbare gebruikersnaam", u["zin779"])
     check("TT-655: JandeGroot, Modderman, Teamspeler, DrumModus, SoundSystemJay en vijf andere mogen; root, Mod123, Team_Jan, SuperAdmin92, TalentTent_Support, TT_Developer en vijf andere niet",
           all(u["namen"][n] is False for n in nee) and all(u["namen"][n] is True for n in ja), json.dumps(u["namen"]))
     check("TT-660: geen leeftijd bij 31-02-2005, 29-02-2005, leeg of een halve datum; wel bij 01-01-2000",

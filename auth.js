@@ -108,6 +108,7 @@ let lastUsernameCheckError = '';
 
 
 
+
 const RESERVED_USERNAME_WORDS = [
   'admin', 'administrator', 'beheer', 'beheerder',
   'moderator', 'moderatie',
@@ -412,6 +413,13 @@ async function saveNewPassword() {
     return;
   }
   suc.hidden = false;
+
+
+
+  if (currentUser?.email) {
+    const { error: inlogFout } = await db.auth.signInWithPassword({ email: currentUser.email, password: pw1 });
+    if (inlogFout) logCaught('saveNewPassword/inloggen', inlogFout);
+  }
   setTimeout(() => showView('myprofile'), 2000);
 }
 
@@ -568,8 +576,15 @@ async function wijzigWachtwoord() {
     return;
   }
 
-  const { error } = await db.auth.updateUser({ password: pw1 });
+
+
+
+  const { error } = await db.auth.updateUser({ password: pw1, current_password: huidig });
   if (error) {
+    if (/^current_password_/.test(error.code || '')) {
+      showFieldErrors([[huidigEl, 'Dit wachtwoord hoort niet bij het e-mailadres.']]);
+      return;
+    }
     if (isZelfdeWachtwoordFout(error)) {
       showFieldErrors([[pw1El, friendlyErrorMessage(error, 'je wachtwoord wijzigen')]]);
       return;

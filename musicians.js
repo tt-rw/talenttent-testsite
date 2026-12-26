@@ -1379,6 +1379,8 @@ async function saveWieBenJe() {
   if (error) {
 
     if (error.hint === 'TT-625') { showFieldErrors([['wbjBirthDate', error.message]]); return; }
+
+    if (error.hint === 'TT-779') { showFieldErrors([['wbjUsername', error.message]]); return; }
     showToast(friendlyErrorMessage(error, 'je gegevens opslaan'));
     return;
   }
