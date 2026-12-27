@@ -27407,6 +27407,26 @@ def blok_ronde1_audit():
                   na == ["9999", "Den Haag", False] and nu == ["Delft", True], j([na, nu]))
             pg.close()
 
+            # TT-801 (Ronald 27-12-2026, op zijn telefoon): een onbekende postcode springt niet door, en het
+            # wisselen van cijfers naar letters sluit het toetsenbord niet. Wegvegen sluit het veld nog wel (TT-581).
+            pg = nieuw()
+            ACTIEF = "() => [document.activeElement.id, Math.round(scrollY)]"
+            hoog = lambda *hs: [(pg.set_viewport_size({"width": breed, "height": h}), pg.wait_for_timeout(120)) for h in hs]
+            pg.locator("#zip").tap(); hoog(500); pg.wait_for_timeout(500)
+            voor = pg.evaluate(ACTIEF); pg.keyboard.type("9999"); pg.wait_for_timeout(1300)
+            check(f"{n}: na een onbekende postcode blijft de cursor bij de postcode en staat het beeld stil",
+                  voor[0] == "zip" and pg.evaluate(ACTIEF) == voor and not pg.evaluate("document.getElementById('city').readOnly"), j([voor, pg.evaluate(ACTIEF)]))
+            pg.locator("#city").tap(); hoog(690, 470); pg.wait_for_timeout(900)
+            na = pg.evaluate(ACTIEF)[0]; pg.keyboard.type("Den Haag"); pg.wait_for_timeout(300)
+            check(f"{n}: het toetsenbord wisselt van cijfers naar letters: het veld Plaats blijft open en je typt door",
+                  na == "city" and pg.evaluate("document.getElementById('city').value") == "Den Haag", j(na))
+            pg.locator("#birth_date").tap(); hoog(690, 500); pg.wait_for_timeout(300); een = pg.evaluate(ACTIEF)[0]
+            pg.locator("#username").tap(); hoog(690, 470); pg.wait_for_timeout(300); twee = pg.evaluate(ACTIEF)[0]
+            check(f"{n}: ook bij Geboortedatum en Gebruikersnaam blijft het veld open", [een, twee] == ["birth_date", "username"], j([een, twee]))
+            pg.wait_for_timeout(1000); hoog(844)
+            check(f"{n}: veeg je het toetsenbord weg, dan gaat de cursor nog steeds uit het veld (TT-581)", pg.evaluate(ACTIEF)[0] == "", j(pg.evaluate(ACTIEF)))
+            pg.close()
+
             # 2. Een haperende verbinding: twee keer mis, dan zelf de plaats typen
             pg = nieuw()
             pg.evaluate("() => { TT_STUB.errors.postcode_cache = { message: 'storing' }; }")

@@ -80,7 +80,9 @@ function enableManualCity(kind) {
     state.citySource = 'manual';
     postcodeManualMode = true;
   }
-  field.focus();
+
+
+
 }
 
 

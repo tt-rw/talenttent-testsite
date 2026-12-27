@@ -2474,10 +2474,17 @@ function isTypveld(el) {
   const vv = window.visualViewport;
   if (!vv) return;
   let volle = vv.height, laagste = vv.height;
+
+
+
+
+  let gewisseld = 0;
+  document.addEventListener('focusin', e => { if (isTypveld(e.target) && isTypveld(e.relatedTarget)) gewisseld = Date.now(); });
   vv.addEventListener('resize', () => {
     const h = vv.height;
     if (!document.body.classList.contains('toetsenbord-open')) { volle = laagste = h; return; }
     if (h < laagste) { laagste = h; return; }
+    if (Date.now() - gewisseld < 1000) return;
     if (volle - laagste > 150 && h - laagste > 120) {
       volle = laagste = h;
       if (isTypveld(document.activeElement)) document.activeElement.blur();
