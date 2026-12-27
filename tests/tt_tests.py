@@ -20545,8 +20545,8 @@ def blok_bundel_a():
     check("TT-616: supabase.js is het script direct vóór core.js",
           "supabase.js" in srcs and srcs.index("supabase.js") + 1 == srcs.index("core.js"), json.dumps(srcs))
     tussen = html[html.index('<script src="supabase.js'):html.index('<script src="core.js')]
-    check("TT-616: tussen de bibliotheek en core.js staat alleen de controle van TT-82 en de melding",
-          "window.ttBackendMissing = (typeof supabase" in tussen and "backendErrorOverlay" in tussen, "")
+    check("TT-616: tussen de bibliotheek en core.js staat alleen de controle van TT-82 (de melding: ttHerstel, TT-800)",
+          "window.ttBackendMissing = (typeof supabase" in tussen and tussen.count("<script") == 2, "")
     # TT-618: geen cursief bestand.
     check("TT-618: geen @font-face met font-style: italic",
           not re.search(r"@font-face\s*\{[^}]*font-style:\s*italic", css), "")
@@ -20638,6 +20638,7 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { musician_instrumen
         ctx.close()
         # (5) TT-82 blijft: zonder bibliotheek de melding, en de landingspagina.
         ctx, pg, gevraagd, _ = pagina(zonder_bib=True)
+        pg.wait_for_selector("#backendErrorOverlay.visible", timeout=15000)  # TT-800: eerst drie eigen pogingen
         u["zonder"] = pg.evaluate("() => ({ melding: getComputedStyle(document.getElementById('backendErrorOverlay')).display, mis: window.ttBackendMissing })")
         check("TT-616: zonder bibliotheek staat de melding van TT-82 er nog steeds",
               u["zonder"]["mis"] is True and u["zonder"]["melding"] != "none", json.dumps(u["zonder"]))
@@ -27504,6 +27505,120 @@ def blok_ronde1_audit():
     check("geen JS-fouten in blok 211", not fouten, "; ".join(fouten)[:600])
 
 
+def blok_tt800_bestand_mist():
+    # Blok 212 — TT-800 (27-12-2026, gemeld door Ronald op zijn telefoon): laadt een bestand niet, dan
+    # herstelt de app dat zelf; blijft het weg, dan komt de melding. Nooit een halve app.
+    print("\nBlok 212 — TT-800: elk bestand van de app een keer niet, en een keer nooit laten laden")
+    stub_js = open(STUB, encoding="utf-8").read()
+    html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    bestanden = [x.split("?")[0] for x in re.findall(r'<script src="([^"]+)"></script>', html)] + ["styles.css"]
+    check("TT-800: vijftien scripts en de opmaak worden getoetst", len(bestanden) == 16, json.dumps(bestanden))
+    httpd, port = serve()
+    STAND = """() => ({ klaar: !!window.ttAppKlaar, melding: document.getElementById('backendErrorOverlay').classList.contains('visible'),
+      mis: window.ttMis, view: document.querySelector('.app-view.active').id,
+      log: window.TT_STUB ? (TT_STUB.data.app_error_log || []).map(r => r.source + '|' + r.message) : null,
+      over: Object.keys(sessionStorage).filter(k => k.startsWith('tt_herstel')) })"""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+
+        def pagina(naam, hoe_vaak, pad="index.html", sessie=False):
+            """hoe_vaak: zoveel verzoeken om dit bestand mislukken (None: altijd)."""
+            ctx = browser.new_context(viewport={"width": 390, "height": 664}, color_scheme="dark", is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg = ctx.new_page()
+            fouten, teller = [], {"n": 0, "laden": 0}
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.on("load", lambda _: teller.__setitem__("laden", teller["laden"] + 1))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript",
+                     body=stub_js + (";TT_STUB.session = { user: { id: 'u1', email: 'a@b.nl' } };" if sessie else "")))
+
+            def mis(r):
+                teller["n"] += 1
+                if hoe_vaak is None or teller["n"] <= hoe_vaak: r.abort()
+                else: r.fallback()
+            if naam: pg.route(f"**/{naam}?v=*", mis)
+            pg.goto(f"http://127.0.0.1:{port}/{pad}", wait_until="load")
+            return ctx, pg, fouten, teller
+
+        def gestart(pg):
+            # Geen wait_for_function: die gebruikt eval, en dat weigert de regel van de pagina.
+            for _ in range(100):
+                try:
+                    if pg.evaluate("document.readyState === 'complete' && !!window.ttAppKlaar && !window.ttMis.length"): return
+                except Exception: pass  # de pagina laadt net opnieuw
+                pg.wait_for_timeout(200)
+
+        def aanmelden(pg):
+            pg.evaluate("TT_STUB.data.postcode_cache = [{ postcode: '2611', city: 'Delft', alternatieve_schrijfwijzen: null }]")
+            pg.locator("#view-landing button", has_text="Profiel aanmaken").first.tap()
+            pg.wait_for_timeout(300)
+            pg.locator("#zip").tap(); pg.keyboard.type("2499"); pg.wait_for_timeout(800)
+            pg.locator("#city").tap(); pg.keyboard.type("Den Haag"); pg.wait_for_timeout(300)
+            uit = pg.evaluate("""() => { const k = document.getElementById('kopTitel').getBoundingClientRect(), s = document.getElementById('stepsBar').getBoundingClientRect();
+              return { plaats: document.getElementById('city').value, dicht: document.getElementById('city').readOnly, boven: s.top + scrollY >= k.bottom }; }""")
+            pg.locator("#step0 .pb-voorbeelden-knop").tap(); pg.wait_for_timeout(300)
+            uit["voorbeelden"] = pg.evaluate("document.getElementById('voorbeeldBlad').classList.contains('visible')")
+            return uit
+
+        GOED = {"plaats": "Den Haag", "dicht": False, "boven": True, "voorbeelden": True}
+        for naam in bestanden:
+            # Een korte haper: de eerste twee verzoeken (vooraf ophalen en het script zelf) en de eerste eigen poging mislukken.
+            ctx, pg, fouten, teller = pagina(naam, 3)
+            gestart(pg)
+            pg.wait_for_timeout(400)
+            st = pg.evaluate(STAND)
+            uit = aanmelden(pg)
+            check(f"TT-800: {naam} laadt even niet: de app herstelt zelf, geen melding, aanmelden werkt helemaal",
+                  st["klaar"] and not st["melding"] and st["view"] == "view-landing" and uit == GOED, json.dumps([st, uit], ensure_ascii=False)[:500])
+            check(f"TT-800: {naam} laadt even niet: precies een regel in het foutenlog, met de naam van het bestand, en niets blijft achter",
+                  len(st["log"]) == 1 and st["log"][0].startswith("laden|Bestand laadde niet, hersteld na 1 keer herladen: ") and naam in st["log"][0] and not st["over"], json.dumps(st)[:400])
+            ctx.close()
+            # Het bestand komt nooit: een melding met een knop die werkt, geen halve app en geen eindeloos herladen.
+            ctx, pg, fouten, teller = pagina(naam, None)
+            pg.wait_for_selector("#backendErrorOverlay.visible", timeout=20000)
+            voor = teller["laden"]
+            pg.wait_for_timeout(600)
+            vlak = pg.evaluate("""() => { const o = document.getElementById('backendErrorOverlay'), k = o.querySelector('button').getBoundingClientRect(), r = o.getBoundingClientRect();
+              const e = document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2);
+              return { vol: r.top === 0 && r.left === 0 && r.width === innerWidth && r.height === innerHeight, knop: e === o.querySelector('button') && k.height >= 44, hoorbaar: o.innerText.includes('De app kan nu niet starten') }; }""")
+            check(f"TT-800: {naam} laadt nooit: het hele scherm toont de melding, met een knop, zonder herladen in een kring",
+                  vlak == {"vol": True, "knop": True, "hoorbaar": True} and teller["laden"] == voor and voor <= 1, json.dumps([vlak, teller]))
+            pg.unroute(f"**/{naam}?v=*")
+            if naam == "supabase.js":
+                pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+            pg.locator("#backendErrorOverlay button").tap()
+            gestart(pg)
+            pg.wait_for_timeout(300)
+            check(f"TT-800: {naam}: Opnieuw proberen start de app zodra het bestand er weer is",
+                  not pg.evaluate(STAND)["melding"] and aanmelden(pg) == GOED, "")
+            ctx.close()
+
+        # Laadt het bestand los wel, maar in de pagina niet: hoogstens twee keer herladen, dan de melding.
+        ctx, pg, fouten, teller = pagina(None, 0)
+        pg.route("**/utils.js?v=*", lambda r: r.abort() if r.request.resource_type == "script" else r.fallback())
+        teller["laden"] = 0
+        pg.reload(wait_until="load")
+        pg.wait_for_selector("#backendErrorOverlay.visible", timeout=20000)
+        check("TT-800: blijft het na ophalen toch mis, dan hoogstens twee keer herladen en daarna de melding", teller["laden"] == 3, json.dumps(teller))
+        ctx.close()
+        # Een ingelogd lid en een instrumentpagina.
+        for wat, pad, sessie in (("een ingelogd lid", "index.html", True), ("de pagina voor drummers", "drummer-gezocht.html", False)):
+            ctx, pg, fouten, teller = pagina("utils.js", 3, pad, sessie)
+            gestart(pg); pg.wait_for_timeout(400)
+            st = pg.evaluate(STAND)
+            check(f"TT-800: {wat}: ook hersteld, zonder melding", st["klaar"] and not st["melding"] and pad in pg.url, json.dumps(st)[:300])
+            ctx.close()
+        # Alles laadt: niets extra.
+        ctx, pg, fouten, teller = pagina(None, 0)
+        pg.wait_for_timeout(500)
+        st = pg.evaluate(STAND)
+        check("TT-800: laadt alles, dan verandert er niets: een keer laden, geen melding, geen regel in het foutenlog",
+              teller["laden"] == 1 and st["klaar"] and not st["melding"] and st["log"] == [] and not fouten, json.dumps([st, teller, fouten])[:400])
+        ctx.close()
+        browser.close()
+    httpd.shutdown()
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -27613,6 +27728,7 @@ BLOKKEN = [
     blok_tt785_postcode,
     blok_tt774_een_bericht,
     blok_ronde1_audit,
+    blok_tt800_bestand_mist,
 ]
 
 

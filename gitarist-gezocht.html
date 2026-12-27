@@ -68,6 +68,55 @@
     window.ttVroegeTik = knop;
   }, true);
 </script>
+<script>
+
+
+
+
+
+
+  window.ttMis = [];
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (window.ttAppKlaar || !t || !t.tagName) return;
+    var u = t.tagName === 'SCRIPT' ? t.src : (t.tagName === 'LINK' && t.rel === 'stylesheet' ? t.href : '');
+    if (u && window.ttMis.indexOf(u) < 0) window.ttMis.push(u);
+  }, true);
+
+
+
+
+  function ttHerstel() {
+    var keer = 0, onthoudt = true;
+    var namen = window.ttMis.map(function (u) { return u.split('/').pop().split('?')[0]; }).join(', ');
+    try { keer = +sessionStorage.getItem('tt_herstel') || 0; } catch (e) { onthoudt = false; }
+    function scherm() {
+      var o = document.getElementById('backendErrorOverlay');
+      window.ttAppKlaar = true;
+      if (/styles\.css/.test(namen)) {
+        o.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0d0d0d;color:#fff;font:16px sans-serif';
+        o.querySelector('button').style.cssText = 'width:100%;min-height:44px;border:0;border-radius:22px;background:#ffb81c;color:#0d0d0d;font:700 16px sans-serif';
+      }
+      o.classList.add('visible');
+      try { if (namen) logAppError('Bestand laadt niet: ' + namen, 'laden'); } catch (e) { }
+    }
+    if (!window.ttMis.length || !onthoudt || keer >= 2) { scherm(); return; }
+    function haal(u) {
+      return Promise.race([
+        fetch(u, { cache: 'reload' }).then(function (r) { if (!r.ok) throw r; return r.arrayBuffer(); }),
+        new Promise(function (_, mis) { setTimeout(mis, 8000); })
+      ]);
+    }
+    (function poging(wacht) {
+      setTimeout(function () {
+        Promise.all(window.ttMis.map(haal)).then(function () {
+          try { sessionStorage.setItem('tt_herstel', keer + 1); sessionStorage.setItem('tt_herstel_wat', namen); } catch (e) { scherm(); return; }
+          location.reload();
+        }, function () { if (wacht.length) poging(wacht); else scherm(); });
+      }, wacht.shift());
+    })([300, 1000, 2500]);
+  }
+</script>
 <title>Gitarist gezocht in Delft, Den Haag en Rijswijk — TalentTent</title>
 
 
@@ -2512,12 +2561,13 @@
 
 
 
+
 <div class="backend-error-overlay" id="backendErrorOverlay">
   <div class="backend-error-box">
     <div class="backend-error-title">De app kan nu niet starten</div>
     <p>Een onderdeel van TalentTent is niet geladen. Daardoor werkt inloggen en zoeken op dit moment niet.</p>
     <p class="sub">Dit komt meestal door een tijdelijke storing of door je internetverbinding. Probeer het opnieuw. Blijft de melding staan? Mail dan naar contact@talenttent.org.</p>
-    <button type="button" class="btn btn-primary" onclick="location.reload()">Opnieuw proberen</button>
+    <button type="button" class="btn btn-primary" onclick="try { sessionStorage.removeItem('tt_herstel') } catch (e) {} location.reload()">Opnieuw proberen</button>
   </div>
 </div>
 
@@ -2537,7 +2587,7 @@
 
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
-<link rel="preload" href="core.js?v=20261227d" as="script">
+<link rel="preload" href="core.js?v=20261227e" as="script">
 <link rel="preload" href="utils.js?v=20261227c" as="script">
 <link rel="preload" href="veiligheid.js?v=20261227a" as="script">
 <link rel="preload" href="auth.js?v=20261227a" as="script">
@@ -2563,12 +2613,7 @@
 
   window.ttBackendMissing = (typeof supabase === 'undefined' || typeof supabase.createClient !== 'function');
 </script>
-<script>
-  if (window.ttBackendMissing) {
-    document.getElementById('backendErrorOverlay').classList.add('visible');
-  }
-</script>
-<script src="core.js?v=20261227d"></script>
+<script src="core.js?v=20261227e"></script>
 <script src="utils.js?v=20261227c"></script>
 <script src="veiligheid.js?v=20261227a"></script>
 <script src="auth.js?v=20261227a"></script>
@@ -2590,9 +2635,9 @@
 
 
 
-
-window.ttAppKlaar = true;
-if (!window.ttBackendMissing) {
+if (window.ttMis.length || window.ttBackendMissing) ttHerstel();
+else {
+  window.ttAppKlaar = true;
   init();
   initSearchFilters();
   Promise.resolve(appInit()).then(() => {
@@ -2602,10 +2647,10 @@ if (!window.ttBackendMissing) {
     window.ttVroegeTik = null;
     if (knop && knop.isConnected && knop.getClientRects().length) knop.click();
   });
+
+  landingBijwerken();
+  ttHerstelMelden();
 }
-
-
-landingBijwerken();
 </script>
 </body>
 </html>

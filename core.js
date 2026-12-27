@@ -25,7 +25,6 @@ const SUPABASE_URL = TT_DB_GEKOZEN ? TT_DB_GEKOZEN.url : '';
 const SUPABASE_KEY = TT_DB_GEKOZEN ? TT_DB_GEKOZEN.key : '';
 if (!TT_DB_GEKOZEN) {
   window.ttBackendMissing = true;
-  try { document.getElementById('backendErrorOverlay').classList.add('visible'); } catch (e) { }
   try { console.error('TT-455: geen database voor dit webadres: ' + location.hostname); } catch (e) { }
 }
 
@@ -404,8 +403,20 @@ function logCaught(source, e) {
 }
 
 window.addEventListener('error', (e) => {
+  if (window.ttMis?.length) return;
   logAppError(e.message, e.filename ? (e.filename + ':' + e.lineno) : null, e.error?.stack);
 });
+
+function ttHerstelMelden() {
+  try {
+    const wat = sessionStorage.getItem('tt_herstel_wat');
+    if (!wat) return;
+    const keer = sessionStorage.getItem('tt_herstel');
+    sessionStorage.removeItem('tt_herstel_wat');
+    sessionStorage.removeItem('tt_herstel');
+    logAppError('Bestand laadde niet, hersteld na ' + keer + ' keer herladen: ' + wat, 'laden');
+  } catch (e) { }
+}
 window.addEventListener('unhandledrejection', (e) => {
   const reason = e.reason;
   const message = reason?.message || String(reason);
