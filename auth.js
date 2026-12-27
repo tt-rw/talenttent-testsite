@@ -109,20 +109,28 @@ let lastUsernameCheckError = '';
 
 
 
-const RESERVED_USERNAME_WORDS = [
-  'admin', 'administrator', 'beheer', 'beheerder',
-  'moderator', 'moderatie',
-  'support', 'helpdesk', 'klantenservice',
-  'eigenaar',
-  'official', 'officieel', 'medewerker',
-  'webmaster', 'superuser', 'developer', 'ontwikkelaar',
+
+
+
+
+const BEHEER_WOORDEN = [
+  'beheer', 'moderator', 'moderatie', 'moderatrice',
+  'helpdesk', 'klantenservice', 'medewerk', 'webmaster', 'redactie', 'directie',
+];
+
+
+const BEHEER_WOORDEN_PERSOON = [
+  'support', 'official', 'officieel', 'eigenaar', 'oprichter',
+  'developer', 'ontwikkelaar', 'superuser', 'beveilig', 'vrijwillig',
 ];
 
 
 
 
 
-const RESERVED_USERNAME_LOSSE_WOORDEN = ['mod', 'root', 'team', 'staff', 'owner'];
+const BEHEER_LOSSE_WOORDEN = ['mod', 'team', 'staff', 'crew', 'owner'];
+
+const TEKST_NAAM_KAN_NIET = 'Deze naam kan niet. Kies een andere';
 
 
 
@@ -139,8 +147,34 @@ function isReservedUsername(value) {
   const v = value.toLowerCase();
   if (STAFF_USERNAME_EXCEPTIONS.some(x => x.toLowerCase() === v)) return false;
   if (v.includes('talent') && v.includes('tent')) return true;
-  if (RESERVED_USERNAME_WORDS.some(w => v.includes(w))) return true;
-  return v.split(/[_0-9]+/).some(deel => RESERVED_USERNAME_LOSSE_WOORDEN.includes(deel));
+  if (['admin', ...BEHEER_WOORDEN, ...BEHEER_WOORDEN_PERSOON].some(w => v.includes(w))) return true;
+  return v.split(/[_0-9]+/).some(deel => deel === 'root' || BEHEER_LOSSE_WOORDEN.includes(deel));
+}
+
+
+
+
+
+function naamLijktOpBeheer(naam, soort) {
+  const v = String(naam || '').normalize('NFD').replace(/[\u0300-\u036f\u200b-\u200f\u2060\ufeff]/g, '').toLowerCase();
+  const delen = v.split(/[^a-z]+/);
+  if (delen.join('').includes('talenttent')) return true;
+  const woorden = soort === 'band' ? BEHEER_WOORDEN : [...BEHEER_WOORDEN, ...BEHEER_WOORDEN_PERSOON];
+  return delen.some(d => d.includes('talentent') || /^(super|site|web|hoofd)?admin/.test(d)
+    || woorden.some(w => d.includes(w))
+    || (soort === 'voornaam' && BEHEER_LOSSE_WOORDEN.includes(d)));
+}
+
+
+
+function naamBeheerFouten(fname, lname, fnameId, lnameId) {
+  const fouten = [];
+  const achter = naamLijktOpBeheer(lname, 'achternaam');
+  if (naamLijktOpBeheer(fname, 'voornaam') || (!achter && naamLijktOpBeheer(fname + ' ' + lname, 'achternaam'))) {
+    fouten.push([fnameId, TEKST_NAAM_KAN_NIET]);
+  }
+  if (achter) fouten.push([lnameId, TEKST_NAAM_KAN_NIET]);
+  return fouten;
 }
 
 function scheduleUsernameCheck() {
