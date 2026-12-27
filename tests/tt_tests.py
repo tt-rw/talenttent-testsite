@@ -27274,6 +27274,19 @@ def blok_tt774_een_bericht():
             check(f"{n}: ook 'Morgen om 14:20 kan het weer' past op een regel", page.evaluate(ZIE)["past"], "")
             page.evaluate("() => { TT_STUB.data.messages.pop(); }"); page.evaluate(OPEN, ["m2", "Daan"]); z = page.evaluate(ZIE)
             check(f"{n}: bij 19 kan het nog", not z["dicht"] and z["kop"] == "Stuur Daan een eerste bericht", json.dumps(z))
+            # Een herinnering na een reactie op een open oproep van de ander (Ronald 27-12-2026)
+            u = page.evaluate("""async () => { const S = window.TT_STUB, v = document.querySelector('#messagesReplyInput'), u = {};
+              const op = uur => new Date(Date.now() - uur * 3600000).toISOString(), kijk = async (oproep, reactie, berichten) => {
+                S.data.oproepen = [oproep]; S.data.oproep_reacties = reactie; S.data.messages = berichten;
+                await openConversation('m2', 'Daan', '', false, false); return v.disabled; };
+              const vrij = { id: 'o5', plaatser_id: 'm2', soort: 'beschikbaar', status: 'open', geplaatst_op: op(48) }, zoekt = Object.assign({}, vrij, { id: 'o6', soort: 'gezocht' });
+              const over = Object.assign(PROEF.bericht('a', 'm1', 'm2', 5), { oproep_id: 'o5' }), los = PROEF.bericht('b', 'm1', 'm2', 5), later = PROEF.bericht('c', 'm1', 'm2', 1), oud = PROEF.bericht('d', 'm1', 'm2', 72);
+              const r = [{ oproep_id: 'o6', musician_id: 'm1', status: 'nieuw', created_at: op(3) }];
+              u.beschikbaar = [await kijk(vrij, [], [over]), await kijk(vrij, [], [over, later]), await kijk(Object.assign({}, vrij, { status: 'gesloten' }), [], [over]), await kijk(vrij, [], [los])];
+              u.gezocht = [await kijk(zoekt, r, [oud]), await kijk(zoekt, r, [oud, later]), await kijk(zoekt, [Object.assign({}, r[0], { status: 'ingetrokken' })], [oud]), await kijk(zoekt, [], [oud])];
+              delete S.data.oproepen; delete S.data.oproep_reacties; S.data.messages = []; return u; }""")
+            check(f"{n}: na je reactie op een oproep van Daan mag er 1 herinnering achteraan; daarna, of bij een gesloten oproep, een ingetrokken reactie of zonder reactie, is het veld dicht",
+                  u == {"beschikbaar": [False, True, True, True], "gezocht": [False, True, True, True]}, json.dumps(u))
             # Verwijderd gesprek, storing, traag antwoord, weigering
             u = page.evaluate("""async () => { const S = window.TT_STUB, $ = s => document.querySelector(s), w = ms => new Promise(k => setTimeout(k, ms)), u = {};
               const logs = () => (S.data.app_error_log || []).length, toast = () => $('#appToast').textContent;

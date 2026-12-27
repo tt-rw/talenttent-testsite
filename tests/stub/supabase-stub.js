@@ -125,7 +125,8 @@
       // database: zonder wie ik blokkeer, bij een verwijderd gesprek alleen de
       // berichten van daarna, het laatste bericht op 51 tekens.
       // TT-774: de stand van een gesprek zoals de database (tt_berichtstand_bewaken), over de berichten;
-      // oproepen en bands telt de stub niet mee. Een test zet TT_STUB.gesprekKent = ['m1:m2'] voor "kennen elkaar".
+      // bands telt de stub niet mee. Een test zet TT_STUB.gesprekKent = ['m1:m2'] voor "kennen elkaar". Wie reageerde
+      // op een open oproep van de ander, mag 1 herinnering sturen (TT_STUB.data.oproepen en oproep_reacties).
       tt_gesprek_stand(p) {
         const B = TT_STUB.data.messages || [], ik = typeof myMusicianId !== 'undefined' && myMusicianId || 'm1', u24 = Date.now() - 24 * 3600000;
         const t = m => new Date(m.created_at).getTime(), van = (a, b) => B.filter(m => m.sender_id === a && m.recipient_id === b).map(t);
@@ -135,7 +136,17 @@
           const o = oproep && (TT_STUB.data.oproepen || []).find(x => x.id === oproep);
           if (o && o.plaatser_id === b && o.soort === 'beschikbaar' && !B.some(m => m.sender_id === a && m.recipient_id === b && m.oproep_id === oproep)) return s;
           if (s.kent) s.wacht = heen.filter(x => x > Math.max(u24, ...terug)).length >= 10;
-          else if (s.stuurde) s.wacht = true;
+          else if (s.stuurde) {
+            const open = (TT_STUB.data.oproepen || []).filter(x => x.plaatser_id === b && (x.status || 'open') === 'open');
+            s.wacht = !open.some(x => {
+              if (x.soort === 'beschikbaar') {
+                const over = B.filter(m => m.sender_id === a && m.recipient_id === b && m.oproep_id === x.id).map(t);
+                return over.length > 0 && heen.filter(y => y >= Math.min(...over)).length === 1;
+              }
+              return x.soort === 'gezocht' && (TT_STUB.data.oproep_reacties || []).some(r => r.oproep_id === x.id && r.musician_id === a &&
+                r.status !== 'ingetrokken' && Math.max(...heen) < t(r)) && heen.filter(y => y >= new Date(x.geplaatst_op).getTime()).length < 2;
+            });
+          }
           else {
             const eerste = [...new Set(B.filter(m => m.sender_id === a).map(m => m.recipient_id))]
               .map(r => ({ r, op: Math.min(...van(a, r)) })).filter(x => x.op > u24 && !van(x.r, a).some(y => y < x.op)).map(x => x.op).sort((x, y) => y - x);
