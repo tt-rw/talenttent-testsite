@@ -83,6 +83,22 @@ function enableManualCity(kind) {
   field.focus();
 }
 
+
+
+
+
+
+async function zelfGetyptePlaatsFout(zipId, cityId, listId) {
+  const veld = document.getElementById(cityId);
+  if (veld.readOnly || !/^[1-9][0-9]{3}$/.test(document.getElementById(zipId).value)) return null;
+  const tekst = veld.value.trim();
+  if (!tekst) return [cityId, 'Typ de plaatsnaam'];
+  const naam = await resolveCityDisplayName(tekst);
+  if (!naam) return [cityId, 'Deze plaats herkennen we niet.'];
+  selectCitySuggestion(naam, listId);
+  return null;
+}
+
 function relockCity(kind) {
   const isBand = kind === 'band';
   const field = document.getElementById(isBand ? BAND_POSTCODE_VELDEN[bandPostcodeDoel].city : 'city');
@@ -549,6 +565,7 @@ function selectCitySuggestion(name, listId) {
   if (listId === 'acCityManualList') {
     document.getElementById('city').value = name;
     state.city = name;
+    state.zip = document.getElementById('zip').value;
     state.citySource = 'manual';
     postcodeResolved = true;
     wizHoesBijwerken();

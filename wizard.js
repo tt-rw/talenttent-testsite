@@ -69,6 +69,7 @@ function populateWizardFieldsFromState() {
   cityFieldPWF.value = state.city;
   if (state.citySource === 'manual') {
     cityFieldPWF.readOnly = false; cityFieldPWF.style.cursor = '';
+    postcodeManualMode = true;
   } else {
     cityFieldPWF.readOnly = true; cityFieldPWF.style.cursor = 'not-allowed';
   }
@@ -159,7 +160,9 @@ function hervatRegistratie() {
   if (!state.ouderRoute) { goTo(opgeslagenStap(saved)); return true; }
 
   const aanvraag = ouderAanvraagLezen();
-  if (!aanvraag) { goTo(opgeslagenStap(saved)); ouderLeeftijdsregel(); return true; }
+
+  if (aanvraag && !aanvraag.kindEmail && state.regEmail) { aanvraag.kindEmail = state.regEmail; ouderAanvraagBewaren(aanvraag); }
+  if (!aanvraag || !ouderAanvraagKlopt(aanvraag)) { goTo(opgeslagenStap(saved)); ouderLeeftijdsregel(); return true; }
 
 
 
@@ -738,7 +741,7 @@ async function submitProfile() {
 
   if (state.ouderRoute && !state.regPassword) {
     const aanvraag = ouderAanvraagLezen();
-    if (!aanvraag) { ouderStapTonen(); return; }
+    if (!aanvraag || !ouderAanvraagKlopt(aanvraag)) { ouderStapTonen(); return; }
     if (aanvraag.stand === 'goedgekeurd') ouderWachtwoordTonen();
     else ouderWachtTonen();
     return;
@@ -1111,7 +1114,10 @@ async function nextStep(from) {
     const datumFout = geboortedatumFout(state.birth_date);
     if (datumFout) fouten.push(['birth_date', datumFout]);
 
-    if (!state.zip || !postcodeResolved || !state.city) {
+    const plaatsFout = await zelfGetyptePlaatsFout('zip', 'city', 'acCityManualList');
+    if (plaatsFout) {
+      fouten.push(plaatsFout);
+    } else if (!/^[1-9][0-9]{3}$/.test(state.zip) || !postcodeResolved || !state.city) {
       fouten.push(['zip', 'Vul een geldige postcode in. Je woonplaats wordt dan automatisch ingevuld']);
     }
 
@@ -1184,7 +1190,7 @@ async function nextStep(from) {
 
 
       const lopend = ouderAanvraagLezen();
-      if (lopend && lopend.stand !== 'geweigerd' && lopend.stand !== 'verlopen') { goTo(1); return; }
+      if (lopend && lopend.stand !== 'geweigerd' && lopend.stand !== 'verlopen' && ouderAanvraagKlopt(lopend)) { goTo(1); return; }
       ouderStapTonen();
       return;
     }

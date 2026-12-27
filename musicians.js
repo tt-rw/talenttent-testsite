@@ -1358,6 +1358,7 @@ async function saveWieBenJe() {
   const username = document.getElementById('wbjUsername').value.trim();
   const birthDateStr = document.getElementById('wbjBirthDate').value.trim();
   const zip = document.getElementById('wbjZip').value.trim();
+  const plaatsFout = await zelfGetyptePlaatsFout('wbjZip', 'wbjCity', 'wbjCityAc');
   const city = document.getElementById('wbjCity').value.trim();
 
 
@@ -1388,7 +1389,9 @@ async function saveWieBenJe() {
   }
   if (!username) fouten.push(['wbjUsername', 'Kies een gebruikersnaam']);
   else if (!wbjUsernameOk) fouten.push(['wbjUsername', 'Kies een beschikbare gebruikersnaam']);
-  if (!/^[1-9][0-9]{3}$/.test(zip) || !city) {
+  if (plaatsFout) {
+    fouten.push(plaatsFout);
+  } else if (!/^[1-9][0-9]{3}$/.test(zip) || !city) {
     fouten.push(['wbjZip', 'Vul een geldige postcode in. Je woonplaats wordt dan automatisch ingevuld']);
   }
   const bioFout = bioVoorbeeldFout('wbjBio', 'muzikant');

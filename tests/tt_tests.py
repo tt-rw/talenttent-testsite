@@ -15058,8 +15058,8 @@ def blok_tt543():
     privacy = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     privacy = privacy[privacy.index('id="view-privacy"'):privacy.index('id="view-terms"')]
     # De datum volgt de laatste wijziging (bundel E, 15-11-2026: de geboortedatum corrigeren via privacy@, TT-625).
-    check("de privacyverklaring noemt geen doel of ambitie meer (besluit Ronald 06-11-2026); bijgewerkt op 6 december 2026 (TT-736; daarvoor 23 november, TT-695; 22 november, TT-396; 18 november, TT-672; 15 november, bundel E, TT-625; 14 november, TT-72)",
-          not re.search(r"\bdoel\b|ambitie", privacy, re.I) and "Laatst bijgewerkt: 6 december 2026" in privacy, "")
+    check("de privacyverklaring noemt geen doel of ambitie meer (besluit Ronald 06-11-2026); bijgewerkt op 27 december 2026 (TT-793; daarvoor 6 december, TT-736; 23 november, TT-695; 22 november, TT-396; 18 november, TT-672; 15 november, bundel E, TT-625; 14 november, TT-72)",
+          not re.search(r"\bdoel\b|ambitie", privacy, re.I) and "Laatst bijgewerkt: 27 december 2026" in privacy, "")
     check("geen paginafouten in blok 131", not fouten, "; ".join(fouten)[:300])
 
 
@@ -15333,7 +15333,7 @@ def blok_tt570():
           $('fname').value = 'Kevin'; $('lname').value = ''; $('birth_date').value = '01-01-2000';
           $('username').value = 'kevin_gitaar'; $('bio').value = 'Ik speel gitaar';
           $('regEmail').value = 'kevin@talenttent.org'; $('regPassword').value = 'geheim123';
-          Object.assign(state, { zip: '2497AA', city: 'Den Haag' }); postcodeResolved = true;
+          Object.assign(state, { zip: '2497', city: 'Den Haag' }); postcodeResolved = true;
           usernameCheckedValue = 'kevin_gitaar'; usernameAvailable = true;
           const voor = S.calls.length;
           await nextStep(0); await w(50);
@@ -19001,7 +19001,7 @@ def blok_tt543_onderdeel9():
           "<p>Wij geven je gegevens alleen door aan de partijen in hoofdstuk 7.</p>" in priv and "<li>cloud86: verstuurt de e-mails van de app.</li>" in priv
           and "advertenties" not in priv, "")
     check("de datum 'Laatst bijgewerkt': privacyverklaring 6 december 2026 (TT-736: Contact), voorwaarden 23 november 2026 (TT-695: gratis weg, grens 19, oproepen; daarvoor 13 en 22 november), gedragscode 13 november 2026 (zie ook blok 131)",
-          "Laatst bijgewerkt: 6 december 2026" in priv and "Laatst bijgewerkt: 23 november 2026" in voorw and "Laatst bijgewerkt: 13 november 2026" in gedrag, "")
+          "Laatst bijgewerkt: 27 december 2026" in priv and "Laatst bijgewerkt: 23 november 2026" in voorw and "Laatst bijgewerkt: 13 november 2026" in gedrag, "")
     stub_js = open(STUB, encoding="utf-8").read()
     httpd, port = serve()
     fouten, uitslag = [], {}
@@ -19966,7 +19966,7 @@ def blok_bundel_e():
     privacy = html[html.index('id="view-privacy"'):html.index('id="view-terms"')]
     check("TT-625: de privacyverklaring zegt in hoofdstuk 9 dat je geboortedatum niet naar een andere leeftijdsgroep kan, zonder route via privacy@ (correctie Ronald 15-11-2026); datum 22 november 2026 (TT-396; daarvoor 18 november, TT-672)",
           "<p>Je geboortedatum kun je niet zo wijzigen dat je in een andere leeftijdsgroep komt.</p>" in privacy
-          and privacy.index("andere leeftijdsgroep") > privacy.index("9. Jouw rechten") and "Laatst bijgewerkt: 6 december 2026" in privacy, "")
+          and privacy.index("andere leeftijdsgroep") > privacy.index("9. Jouw rechten") and "Laatst bijgewerkt: 27 december 2026" in privacy, "")
     httpd, port = serve()
     fouten = []
     with sync_playwright() as p:
@@ -22485,9 +22485,9 @@ S.data.prikbord_zoek = [];
     priv = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     priv = priv[priv.index('id="view-privacy"'):priv.index('id="view-terms"')]
     check("TT-695: privacyverklaring hoofdstuk 6, de korte zin over oproepen (besluit Ronald 23-11-2026, sessie 203: \"ad 1. ja\") en 19 bij berichten",
-          # TT-721 (besluit Ronald 02-12-2026: de tekst volgt de app): vervangt de zin van 23-11-2026.
-          "<li>Iedereen kan je oproep zien. Eén uitzondering: oproepen van jongeren onder de 16 zijn niet te zien voor volwassenen vanaf 19, en andersom. Je reactie ziet alleen wie de oproep plaatste.</li>" in priv
-          and "iemand van 19 of ouder je pas een bericht" in priv and "onder de 18" not in priv and "18 of ouder" not in priv, "")
+          # TT-793 (besluiten Ronald 27-12-2026: "ad 3. A" en "ja" op de tekst): ook zonder account; vervangt de zin van TT-721.
+          "<li>Iedereen kan je oproep zien, ook zonder account. Eén uitzondering: ben je jonger dan 16, dan zien leden vanaf 19 jaar je oproep niet, en jij die van hen niet. Je reactie ziet alleen wie de oproep plaatste.</li>" in priv
+          and "iemand van 19 of ouder je pas een bericht sturen of uitnodigen voor een band nadat jij die persoon eerst een bericht stuurde." in priv and "onder de 18" not in priv and "18 of ouder" not in priv, "")
     check("TT-396: geen JS-fouten in blok 177", not fouten, "; ".join(fouten)[:600])
 
 def blok_prikbord_cluster2():
@@ -23986,7 +23986,7 @@ def blok_tt720():
     check("privacyverklaring hoofdstuk 6 volgt de app: wie de media van onder 16 ziet (TT-720) en wie een oproep ziet (TT-721)",
           # Besluiten Ronald 03-12-2026 (avond): "ja" op beide zinnen.
           "<li>Ben je jonger dan 16? Dan zien alleen je bandgenoten en leden tot en met 18 jaar je profielfoto, foto's, video's en links. Voor alle anderen zijn ze wazig.</li>" in priv
-          and "Iedereen kan je oproep zien. Eén uitzondering: oproepen van jongeren onder de 16 zijn niet te zien voor volwassenen vanaf 19, en andersom." in priv
+          and "Iedereen kan je oproep zien, ook zonder account. Eén uitzondering: ben je jonger dan 16, dan zien leden vanaf 19 jaar je oproep niet, en jij die van hen niet." in priv
           and "elkaars" not in priv
           and "Wie een account heeft, ziet alles" not in priv and "de leeftijden die je kiest" not in priv)
 
@@ -25862,7 +25862,7 @@ def blok_tt447_haper():
     BESLOTEN = {
         "tt_al_gemeld", "tt_band_oproep", "tt_band_postcode", "tt_beeld", "tt_check_username_available",
         "tt_deellink_open", "tt_gesprek_stand", "tt_get_bands_public", "tt_get_musicians_lijst",
-        "tt_get_musicians_public", "tt_get_my_birth_date", "tt_inbox", "tt_mijn_gegevens", "tt_mijn_naam",
+        "tt_get_musicians_public", "tt_get_my_birth_date", "tt_inbox", "tt_mag_bericht", "tt_mijn_gegevens", "tt_mijn_naam",
         "tt_mijn_oproepen", "tt_mijn_reacties", "tt_musicians_ages", "tt_nieuwe_reacties",
         "tt_prikbord", "tt_profiel_bands", "tt_profiel_stand", "tt_resolve_search_origin",
         "tt_search_bands_anon", "tt_search_bands_for_musician", "tt_search_musicians",
@@ -27310,6 +27310,200 @@ def blok_tt774_een_bericht():
     check("blok 210: geen JS-fout", not fouten, "; ".join(fouten)[:600])
 
 
+def blok_ronde1_audit():
+    # Blok 211 — ronde 1 van de externe audit (besluiten Ronald 27-12-2026: "ad 1. ja", "ad 2. ja").
+    # TT-790: aanmelden door echt te typen, ook met een postcode die de lijst niet kent. TT-791: het kind
+    # verbetert zijn e-mailadres na de aanvraag. TT-789: uitnodigen volgt de regel van berichten.
+    print("\nBlok 211 — ronde 1 audit: onbekende postcode, ander e-mailadres na de aanvraag, uitnodigen (TT-789, TT-790, TT-791)")
+    stub_js = open(STUB, encoding="utf-8").read()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
+    fouten = []
+    httpd, port = serve()
+    # De stub filtert niet op een patroon; daarom hier de lijst van plaatsen zelf.
+    ZET = """() => { const S = window.TT_STUB;
+      S.data.postcode_cache = [{ postcode: '2611', city: 'Delft', alternatieve_schrijfwijzen: null }, { postcode: '2511', city: 'Den Haag', alternatieve_schrijfwijzen: null }];
+      window.resolveCityDisplayNameNu = async t => ({ 'den haag': 'Den Haag', 'delft': 'Delft' })[t.toLowerCase()] || null; }"""
+    TEKST = "() => document.querySelector('.app-view.active').innerText"
+    STAAT = "() => [state.zip, state.city, state.citySource, state.currentStep]"
+    PANEEL = "() => (document.querySelector('.panel-ouder.active') || {}).id || null"
+    UITLEG = "() => document.getElementById('ouderStapUitleg').textContent"
+    # De zin over de knop Later (besluit Ronald 27-12-2026: "ad 2. ja", op beeld); weg als de aanvraag al liep.
+    LATER = "() => { const e = document.querySelector('#ouderStap .ouder-melding'); return e.offsetHeight ? e.textContent : ''; }"
+    ANDERS = "Je hebt je e-mailadres veranderd. Vraag je ouder of verzorger opnieuw om toestemming. Alleen de nieuwste mail telt."
+    GEWOON = "Onder de 16 jaar mag je profiel pas online met toestemming van je ouder of verzorger."
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for breed, thema in ((390, "dark"), (360, "light")):
+            n = f"{breed}px"
+            ctx = browser.new_context(viewport={"width": breed, "height": 844}, color_scheme=thema, is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+
+            def nieuw(leeg=True):
+                pg = ctx.new_page()
+                pg.on("pageerror", lambda e: fouten.append(str(e)))
+                pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+                for pat in ("**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**", "**/api.pdok.nl/**", "**/itunes.apple.com/**"):
+                    pg.route(pat, lambda r: r.abort())
+                pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+                pg.wait_for_timeout(700)
+                pg.evaluate(ZET)
+                if leeg:
+                    pg.evaluate("localStorage.clear()")
+                pg.evaluate("showView('register')")
+                pg.wait_for_timeout(400)
+                return pg
+
+            def typ(id, tekst):
+                pg.locator(f"#{id}").click()
+                pg.keyboard.press("ControlOrMeta+a")
+                pg.keyboard.press("Delete")
+                pg.keyboard.type(tekst)
+
+            def verder():
+                pg.evaluate("nextStep(state.currentStep)")
+                pg.wait_for_timeout(600)
+
+            def naar1():
+                pg.evaluate("goTo(0)")
+                pg.wait_for_timeout(300)
+
+            def stap1(geboren, postcode):
+                typ("fname", "Kevin"); typ("birth_date", geboren); typ("username", "KevinBas")
+                typ("zip", postcode); pg.wait_for_timeout(800)
+                typ("regEmail", "kevin@fout.nl")
+                if pg.locator("#regPassword").is_visible():
+                    typ("regPassword", "Wachtwoord-7431")
+
+            def kies(naam):
+                pg.locator("#acCityManualList .ac-item", has_text=naam).first.dispatch_event("mousedown")
+                pg.wait_for_timeout(200)
+
+            # 1. Een bekende postcode, daarna een onbekende
+            pg = nieuw()
+            stap1("01022000", "2611"); verder()
+            check(f"{n}: aanmelden door te typen met een bekende postcode gaat naar stap 2", pg.evaluate(STAAT) == ["2611", "Delft", "cache", 1], j(pg.evaluate(STAAT)))
+            naar1(); typ("zip", "9999"); pg.wait_for_timeout(800); verder()
+            t = pg.evaluate(TEKST)
+            check(f"{n}: onbekende postcode en nog geen plaats: de fout staat bij Plaats, niet bij de postcode",
+                  "Typ de plaatsnaam" in t and "Vul een geldige postcode in" not in t and pg.evaluate("state.currentStep") == 0, t[-300:])
+            typ("city", "Den Hag"); pg.wait_for_timeout(500); verder()
+            check(f"{n}: een plaats die niet bestaat: 'Deze plaats herkennen we niet.', en je blijft op stap 1",
+                  "Deze plaats herkennen we niet." in pg.evaluate(TEKST) and pg.evaluate("state.currentStep") == 0, j(pg.evaluate(STAAT)))
+            typ("city", "Den"); pg.wait_for_timeout(600); kies("Den Haag"); verder()
+            check(f"{n}: de plaats uit de lijst gekozen: Verder werkt, met de getypte postcode", pg.evaluate(STAAT) == ["9999", "Den Haag", "manual", 1], j(pg.evaluate(STAAT)))
+            naar1(); typ("city", "delft"); pg.wait_for_timeout(500); verder()
+            check(f"{n}: een volledig getypte plaats zonder tik in de lijst telt ook, met de juiste schrijfwijze", pg.evaluate(STAAT) == ["9999", "Delft", "manual", 1], j(pg.evaluate(STAAT)))
+            naar1(); typ("zip", "12"); pg.wait_for_timeout(300); typ("city", "Delft"); pg.wait_for_timeout(500); kies("Delft"); verder()
+            check(f"{n}: een halve postcode met een gekozen plaats gaat niet door",
+                  pg.evaluate("state.currentStep") == 0 and "Vul een geldige postcode in" in pg.evaluate(TEKST), j(pg.evaluate(STAAT)))
+            typ("zip", "9999"); pg.wait_for_timeout(800); typ("city", "Den Haag"); pg.wait_for_timeout(500); verder()
+            pg.close()
+            pg = nieuw(False); naar1()
+            na = pg.evaluate("() => [document.getElementById('zip').value, document.getElementById('city').value, document.getElementById('city').readOnly]")
+            typ("zip", "2611"); pg.wait_for_timeout(800)
+            nu = pg.evaluate("() => [document.getElementById('city').value, document.getElementById('city').readOnly]")
+            check(f"{n}: na verversen staan postcode en plaats er; een bekende postcode zet het veld Plaats weer dicht",
+                  na == ["9999", "Den Haag", False] and nu == ["Delft", True], j([na, nu]))
+            pg.close()
+
+            # 2. Een haperende verbinding: twee keer mis, dan zelf de plaats typen
+            pg = nieuw()
+            pg.evaluate("() => { TT_STUB.errors.postcode_cache = { message: 'storing' }; }")
+            stap1("01022000", "2611")
+            typ("zip", "2612"); pg.wait_for_timeout(800)
+            pg.evaluate("() => { delete TT_STUB.errors.postcode_cache; }")
+            typ("city", "Delft"); pg.wait_for_timeout(500); verder()
+            check(f"{n}: na twee mislukte vragen typt het lid zelf de plaats, en Verder werkt", pg.evaluate(STAAT) == ["2612", "Delft", "manual", 1], j(pg.evaluate(STAAT)))
+            pg.close()
+
+            # 3. TT-791: het kind verbetert zijn e-mailadres na de aanvraag
+            pg = nieuw()
+            pg.evaluate("""() => { window.ACTIES = [];
+              ouderApi = async (a, g) => { ACTIES.push([a, g]); return a === 'stand' ? { stand: 'open' } : { aanvraag_id: 'n' + ACTIES.length, vervalt_op: '2027-01-09', mail_verstuurd: true }; }; }""")
+            stap1("01022012", "2611"); verder()
+            eerst = [pg.evaluate(PANEEL), pg.evaluate(UITLEG), pg.evaluate(LATER)]
+            typ("ouderEmail", "papa@voorbeeld.nl"); pg.evaluate("ouderVerzoekVersturen()"); pg.wait_for_timeout(600)
+            check(f"{n}: de eerste keer de gewone uitleg; de aanvraag bewaart het e-mailadres van het kind",
+                  eerst == ["ouderStap", GEWOON, "Weet je het e-mailadres nog niet? Tik op Later en ga verder met je profiel."] and pg.evaluate("ouderAanvraagLezen().kindEmail") == "kevin@fout.nl" and pg.evaluate("state.currentStep") == 1, j(eerst))
+            naar1(); verder()
+            check(f"{n}: hetzelfde e-mailadres: niet opnieuw vragen", pg.evaluate(PANEEL) is None and pg.evaluate("state.currentStep") == 1, "")
+            naar1(); typ("regEmail", "Kevin@Fout.nl"); verder()
+            check(f"{n}: alleen een hoofdletter anders: niet opnieuw vragen", pg.evaluate(PANEEL) is None and pg.evaluate("state.currentStep") == 1, "")
+            naar1(); typ("regEmail", "kevin@goed.nl"); verder()
+            check(f"{n}: een ander e-mailadres: het scherm Toestemming, met waarom, en het e-mailadres van de ouder al ingevuld",
+                  pg.evaluate(PANEEL) == "ouderStap" and pg.evaluate(UITLEG) == ANDERS and pg.evaluate(LATER) == "" and pg.locator("#ouderEmail").input_value() == "papa@voorbeeld.nl"
+                  and pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), j([pg.evaluate(PANEEL), pg.evaluate(UITLEG)]))
+            LAATSTE = """async () => { const a = ouderAanvraagLezen(); a.stand = 'goedgekeurd'; ouderAanvraagBewaren(a); goTo(3);
+              document.getElementById('consentCheckbox').checked = true; await submitProfile(); }"""
+            pg.evaluate("ouderStapOverslaan()"); pg.wait_for_timeout(300)
+            pg.evaluate(LAATSTE); pg.wait_for_timeout(300)
+            check(f"{n}: Later en dan Profiel aanmaken met de oude toestemming: opnieuw vragen, er ontstaat geen account",
+                  pg.evaluate(PANEEL) == "ouderStap" and pg.evaluate("currentUser") is None, j(pg.evaluate(PANEEL)))
+            pg.evaluate("ouderVerzoekVersturen()"); pg.wait_for_timeout(600)
+            start = pg.evaluate("ACTIES.filter(a => a[0] === 'start').map(a => a[1].kind_email)")
+            check(f"{n}: Versturen vraagt met het nieuwe e-mailadres; daarna telt die aanvraag",
+                  start == ["kevin@fout.nl", "kevin@goed.nl"] and pg.evaluate("ouderAanvraagKlopt(ouderAanvraagLezen())"), j(start))
+            pg.evaluate(LAATSTE); pg.wait_for_timeout(300)
+            check(f"{n}: na de nieuwe toestemming kiest het kind zijn wachtwoord bij het nieuwe e-mailadres",
+                  pg.evaluate(PANEEL) == "ouderWachtwoord" and pg.locator("#ouderWwAdres").text_content() == "kevin@goed.nl", j(pg.evaluate(PANEEL)))
+            pg.evaluate("() => { const a = ouderAanvraagLezen(); delete a.kindEmail; ouderAanvraagBewaren(a); saveOnboardingProgress(); }")
+            pg.close()
+            pg = nieuw(False)
+            oud = [pg.evaluate("ouderAanvraagLezen().kindEmail"), pg.evaluate(PANEEL)]
+            check(f"{n}: een aanvraag van voor deze versie: het e-mailadres erbij, en gewoon verder", oud == ["kevin@goed.nl", "ouderWachtwoord"], j(oud))
+            t = pg.evaluate("""() => { const vrij = ouderAanvraagKlopt({}); currentUser = { id: 'u1' }; const metAccount = ouderAanvraagKlopt({ kindEmail: 'iets@anders.nl' }); currentUser = null;
+              return [vrij, metAccount, friendlyErrorMessage({ hint: 'TT-776', message: 'De toestemming van je ouder ontbreekt nog.' }, 'je profiel aanmaken')]; }""")
+            check(f"{n}: weigert de database de toestemming toch, dan zegt de app wat er is en waar het kind terechtkan",
+                  t == [True, True, "De toestemming van je ouder hoort bij een ander e-mailadres. Mail naar privacy@talenttent.org, dan helpen we je verder."], j(t))
+            pg.close()
+
+            # 4. TT-789: uitnodigen, en de uitnodiging van iemand die je blokkeerde
+            pg = nieuw()
+            u = pg.evaluate("""async () => { const S = TT_STUB, w = (n = 200) => new Promise(r => setTimeout(r, n)), u = {}, $ = id => document.getElementById(id);
+              currentUser = { id: 'u1' }; myMusicianId = 'm1'; hasOwnProfile = true; window.getMyMusicianId = async () => 'm1';
+              S.data.band_members = [];
+              $('profielSchermActie')?.remove(); document.body.insertAdjacentHTML('beforeend', '<div id="profielSchermActie"></div>');
+              const vak = $('profielSchermActie'), knop = () => !!vak.querySelector('.rol-uitnodig-knop');
+              zoekRolBand = { id: 'b9', naam: 'Nachtploeg' };
+              for (const [k, v] of [['nee', false], ['ja', true]]) { vak.innerHTML = ''; S.rpcResults.tt_mag_bericht = p => { u.vraag = p; return v; }; await rolUitnodigKnopPlaatsen('m2', 'Mila'); await w(50); u[k] = knop(); }
+              const log = () => S.calls.filter(c => c.table === 'app_error_log').length, voor = log();
+              const echt = db.from.bind(db); let berichten = 0;
+              db.from = t => { if (t === 'messages') berichten++; return t === 'band_members' ? { insert: async () => ({ error: { code: '42501', hint: 'TT-789', message: 'Deze muzikant is niet beschikbaar.' } }) } : echt(t); };
+              u.gelukt = await addBandMember({ id: 'b9', naam: 'Nachtploeg' }, 'm2', '', ['Drums']); await w(50);
+              u.melding = $('appToast').textContent; u.log = log() - voor; u.berichten = berichten;
+              if (!$('bandInvitesBanner')) document.body.insertAdjacentHTML('beforeend', '<div id="bandInvitesBanner"></div>');
+              const rij = [{ band_id: 'b8', bands: { name: 'De Ander', city: 'Delft', founder_id: 'm5' } }];
+              db.from = t => { if (t !== 'band_members') return echt(t); const q = { select: () => q, eq: () => q, then: (a, b) => Promise.resolve({ data: rij, error: null }).then(a, b) }; return q; };
+              window.founderOffersVoorMij = async () => [];
+              const proef = async (door, op) => { blokkadeDoorMij = new Set(door); blokkadeOpMij = new Set(op); blokkadesGeladen = true; await loadBandInvites('m1'); await w(50); return $('bandInvitesBanner').textContent.includes('wil je als lid'); };
+              u.gewoon = await proef([], []); u.ikBlokkeer = await proef(['m5'], []); u.hijBlokkeert = await proef([], ['m5']); u.ander = await proef(['m6'], []);
+              db.from = echt; return u; }""")
+            check(f"{n}: mag je iemand geen bericht sturen, dan staat er ook geen knop Uitnodigen; mag het wel, dan staat hij er",
+                  u["nee"] is False and u["ja"] is True and u["vraag"] == {"p_ander": "m2"}, j(u))
+            check(f"{n}: weigert de database de uitnodiging, dan een gewone melding, geen bericht en geen regel in het foutenlog",
+                  u["gelukt"] is False and u["melding"] == "Deze muzikant is niet beschikbaar." and u["log"] == 0 and u["berichten"] == 0, j(u))
+            check(f"{n}: een uitnodiging van iemand die je blokkeerde (of die jou blokkeerde) staat niet op Mijn Profiel; een andere wel",
+                  u["gewoon"] and not u["ikBlokkeer"] and not u["hijBlokkeert"] and u["ander"], j(u))
+            # 5. TT-790 op alle vier de schermen met een postcode
+            z = pg.evaluate("""async () => { const u = {}, $ = id => document.getElementById(id);
+              for (const [zip, stad, lijst] of [['zip', 'city', 'acCityManualList'], ['wbjZip', 'wbjCity', 'wbjCityAc'], ['bandZip', 'bandCity', 'acBandCityManualList'], ['bwZip', 'bwCity', 'bwCityAc']]) {
+                const r = []; $(stad).readOnly = false;
+                for (const [a, b] of [['9999', ''], ['9999', 'Xyz'], ['9999', 'den haag'], ['12', 'Delft']]) { $(zip).value = a; $(stad).value = b; r.push(await zelfGetyptePlaatsFout(zip, stad, lijst), $(stad).value); }
+                $(stad).readOnly = true; $(stad).value = ''; $(zip).value = '9999'; r.push(await zelfGetyptePlaatsFout(zip, stad, lijst)); u[stad] = r; }
+              return u; }""")
+            for stad, r in z.items():
+                check(f"{n}: {stad}: leeg, onbekend, goed getypt, halve postcode en een vast veld geven elk het juiste",
+                      r == [[stad, "Typ de plaatsnaam"], "", [stad, "Deze plaats herkennen we niet."], "Xyz", None, "Den Haag", None, "Delft", None], j(r))
+            pg.close()
+            ctx.close()
+        browser.close()
+    httpd.shutdown()
+    bron = {f: open(os.path.join(ROOT, f), encoding="utf-8").read() for f in ("wizard.js", "musicians.js", "bands.js")}
+    check("alle vier de schermen met een postcode vragen zelfGetyptePlaatsFout()",
+          [bron[f].count("await zelfGetyptePlaatsFout(") for f in ("wizard.js", "musicians.js", "bands.js")] == [1, 1, 2], "")
+    check("geen JS-fouten in blok 211", not fouten, "; ".join(fouten)[:600])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -27418,6 +27612,7 @@ BLOKKEN = [
     blok_tt786_echte_bibliotheek,
     blok_tt785_postcode,
     blok_tt774_een_bericht,
+    blok_ronde1_audit,
 ]
 
 

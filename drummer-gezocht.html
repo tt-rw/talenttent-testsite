@@ -735,7 +735,7 @@
 
   <div class="panel-ouder" id="ouderStap">
     <div class="panel-title scherm-titel">Toestemming</div>
-    <div class="panel-sub">Onder de 16 jaar mag je profiel pas online met toestemming van je ouder of verzorger.</div>
+    <div class="panel-sub" id="ouderStapUitleg">Onder de 16 jaar mag je profiel pas online met toestemming van je ouder of verzorger.</div>
 
     <div class="ouder-kaart">
       <p class="ouder-kaart-kop">Dit kun je ze laten lezen:</p>
@@ -754,7 +754,7 @@
       <div class="lokveld" aria-hidden="true"><input type="text" id="ouderLokveld" name="ouderLokveld" tabindex="-1" autocomplete="off"></div>
     </div>
 
-    <p class="ouder-melding">Geen haast. Vul het e-mailadres in wanneer je het gevraagd hebt; je profiel blijft bewaard.</p>
+    <p class="ouder-melding">Weet je het e-mailadres nog niet? Tik op Later en ga verder met je profiel.</p>
 
     <div class="wizard-action-bar">
       <div class="wizard-action-bar-inner btn-row">
@@ -1812,7 +1812,7 @@
   <div class="search-wrap">
     <div class="search-filters doc-view">
       <div class="panel-title scherm-titel">Privacyverklaring</div>
-      <div class="doc-updated">Laatst bijgewerkt: 6 december 2026</div>
+      <div class="doc-updated">Laatst bijgewerkt: 27 december 2026</div>
 
       <h2>1. Wie zijn wij</h2>
       <p>TalentTent (talenttent.org) is een platform dat muzikanten met elkaar in contact brengt voor jams, repetities en optredens. TalentTent wordt beheerd door Ronald, als privépersoon.</p>
@@ -1861,8 +1861,8 @@
         <li>Ben je jonger dan 16? Dan zien alleen je bandgenoten en leden tot en met 18 jaar je profielfoto, foto's, video's en links. Voor alle anderen zijn ze wazig.</li>
         <li>Je postcode wordt nooit aan andere gebruikers getoond. Je achternaam staat alleen op je profiel als je zelf kiest voor je echte naam.</li>
         <li>Berichten die je stuurt, zijn alleen zichtbaar voor jou en de ontvanger.</li>
-        <li>Iedereen kan je oproep zien. Eén uitzondering: oproepen van jongeren onder de 16 zijn niet te zien voor volwassenen vanaf 19, en andersom. Je reactie ziet alleen wie de oproep plaatste.</li>
-        <li>Ben je jonger dan 16 jaar? Dan kan iemand van 19 of ouder je pas een bericht sturen nadat jij die persoon eerst een bericht stuurde. Met alle anderen kun je vrij berichten.</li>
+        <li>Iedereen kan je oproep zien, ook zonder account. Eén uitzondering: ben je jonger dan 16, dan zien leden vanaf 19 jaar je oproep niet, en jij die van hen niet. Je reactie ziet alleen wie de oproep plaatste.</li>
+        <li>Ben je jonger dan 16 jaar? Dan kan iemand van 19 of ouder je pas een bericht sturen of uitnodigen voor een band nadat jij die persoon eerst een bericht stuurde. Met alle anderen kun je vrij berichten.</li>
         <li>Een melding die je doet, gaat alleen naar ons (<button type="button" class="email-kopieer" onclick="kopieerEmailadres(this)">privacy@talenttent.org</button>). Wie je meldt, ziet niet dat jij het was.</li>
       </ul>
 
@@ -2537,16 +2537,16 @@
 
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
-<link rel="preload" href="core.js?v=20261227c" as="script">
-<link rel="preload" href="utils.js?v=20261227b" as="script">
+<link rel="preload" href="core.js?v=20261227d" as="script">
+<link rel="preload" href="utils.js?v=20261227c" as="script">
 <link rel="preload" href="veiligheid.js?v=20261227a" as="script">
 <link rel="preload" href="auth.js?v=20261227a" as="script">
-<link rel="preload" href="postcode.js?v=20261222a" as="script">
-<link rel="preload" href="wizard.js?v=20261227b" as="script">
-<link rel="preload" href="ouder.js?v=20261226a" as="script">
+<link rel="preload" href="postcode.js?v=20261227a" as="script">
+<link rel="preload" href="wizard.js?v=20261227c" as="script">
+<link rel="preload" href="ouder.js?v=20261227a" as="script">
 <link rel="preload" href="search.js?v=20261225a" as="script">
-<link rel="preload" href="musicians.js?v=20261227b" as="script">
-<link rel="preload" href="bands.js?v=20261227b" as="script">
+<link rel="preload" href="musicians.js?v=20261227c" as="script">
+<link rel="preload" href="bands.js?v=20261227c" as="script">
 <link rel="preload" href="messages.js?v=20261227a" as="script">
 <link rel="preload" href="push.js?v=20261227a" as="script">
 <link rel="preload" href="modals-shared.js?v=20261116a" as="script">
@@ -2568,16 +2568,16 @@
     document.getElementById('backendErrorOverlay').classList.add('visible');
   }
 </script>
-<script src="core.js?v=20261227c"></script>
-<script src="utils.js?v=20261227b"></script>
+<script src="core.js?v=20261227d"></script>
+<script src="utils.js?v=20261227c"></script>
 <script src="veiligheid.js?v=20261227a"></script>
 <script src="auth.js?v=20261227a"></script>
-<script src="postcode.js?v=20261222a"></script>
-<script src="wizard.js?v=20261227b"></script>
-<script src="ouder.js?v=20261226a"></script>
+<script src="postcode.js?v=20261227a"></script>
+<script src="wizard.js?v=20261227c"></script>
+<script src="ouder.js?v=20261227a"></script>
 <script src="search.js?v=20261225a"></script>
-<script src="musicians.js?v=20261227b"></script>
-<script src="bands.js?v=20261227b"></script>
+<script src="musicians.js?v=20261227c"></script>
+<script src="bands.js?v=20261227c"></script>
 <script src="messages.js?v=20261227a"></script>
 <script src="push.js?v=20261227a"></script>
 <script src="modals-shared.js?v=20261116a"></script>

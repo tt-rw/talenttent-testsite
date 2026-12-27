@@ -353,6 +353,8 @@ function friendlyErrorMessage(err, actie) {
   if (/^Bevestig eerst je e-mailadres/i.test(msg)) return msg;
   if (isBerichtgrens(err)) return msg;
   if (err && err.hint === 'TT-556') return msg;
+
+  if (err && err.hint === 'TT-776') return 'De toestemming van je ouder hoort bij een ander e-mailadres. Mail naar privacy@talenttent.org, dan helpen we je verder.';
   if (err && err.hint === 'TT-625') return msg;
   if (err && /^TT-779/.test(err.hint || '')) return msg;
   if (err && err.hint === 'TT-396') return msg;
