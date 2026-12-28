@@ -187,7 +187,7 @@
 <link rel="preload" href="tt-woordmerk.woff2" as="font" type="font/woff2" crossorigin>
 
 <link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=20261227a">
+<link rel="stylesheet" href="styles.css?v=20261228a">
 </head>
 <body class="landing-op-foto">
 
@@ -518,8 +518,7 @@
     <div class="step-dot active" id="dot0"></div>
     <div class="step-dot" id="dot1"></div>
     <div class="step-dot" id="dot2"></div>
-    <div class="step-dot" id="dot3"></div>
-    <span class="step-label" id="stepLabel">Stap 1 van 4</span>
+    <span class="step-label" id="stepLabel">Stap 1 van 3</span>
   </div>
 
 
@@ -529,19 +528,10 @@
 
 
 
-
-
-    <div class="wiz-hoes" id="wizHoes" aria-hidden="true"></div>
-    <h2 class="hoofdstuk-kop">Over jou</h2>
-
     <div class="field-group">
       <div class="field">
         <label>Voornaam <span class="req">*</span></label>
         <input type="text" id="fname" placeholder="Bijv. Sander" maxlength="40" autocomplete="given-name">
-      </div>
-      <div class="field">
-        <label>Achternaam</label>
-        <input type="text" id="lname" placeholder="Bijv. de Vries" maxlength="40" autocomplete="family-name">
       </div>
     </div>
 
@@ -554,24 +544,13 @@
       </div>
     </div>
 
-    <div class="field-group">
+
+
+    <div class="field-group" id="gebruikersnaamVeld" style="display:none;">
       <div class="field">
         <div class="label-rij"><label>Gebruikersnaam <span class="req">*</span></label><span id="usernameUitslag" class="field-uitslag" aria-live="polite"></span></div>
         <input type="text" id="username" placeholder="Bijv. RockDrummer92" maxlength="20" autocomplete="off" oninput="scheduleUsernameCheck()">
       </div>
-    </div>
-
-
-
-    <div class="field-group" id="naamKeuze">
-    <div class="field">
-      <label>Naam op je profiel</label>
-      <div class="segmented-control" id="naamTonenControl">
-        <div class="segmented-btn" data-mode="echt" onclick="zetNaamTonen('echt')">Echte naam</div>
-        <div class="segmented-btn" data-mode="gebruikersnaam" onclick="zetNaamTonen('gebruikersnaam')">Gebruikersnaam</div>
-      </div>
-      <p class="field-hint" id="naamVoorbeeld"></p>
-    </div>
     </div>
 
 
@@ -592,19 +571,6 @@
       <div id="postcodeStatus" class="field-status"></div>
     </div>
 
-    <div class="field-group">
-      <div class="field">
-
-        <div class="label-rij zoek-label-rij"><label for="bio">Korte bio</label><button type="button" class="zoek-filters-knop pb-voorbeelden-knop" onclick="bioVoorbeeldenOpen('bio','muzikant')" aria-label="Voorbeelden bij Korte bio">Voorbeelden</button></div>
-        <textarea id="bio" class="bio-vak" rows="3" maxlength="1000" oninput="updateCharCounter('bio','bioTeller',1000)"></textarea>
-        <div id="bioTeller" class="teken-teller" hidden></div>
-      </div>
-    </div>
-
-
-
-
-
 
 
 
@@ -612,8 +578,6 @@
 
 
     <form id="regAuthSection" novalidate onsubmit="event.preventDefault(); nextStep(0);">
-      <h2 class="hoofdstuk-kop">Je inloggegevens</h2>
-
       <div class="field-group" id="regAuthFieldGroup">
         <div class="field">
           <label>E-mailadres <span class="req" id="regEmailReq">*</span></label>
@@ -708,67 +672,20 @@
     </div>
     <div class="setlist-lijst" id="songsList"></div>
 
+
+
+
+    <label class="akkoord-regel">
+      <input type="checkbox" id="consentCheckbox" onchange="updateSubmitProfileState()">
+      <span>Ik ga akkoord met de
+        <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('terms')">Gebruiksvoorwaarden</button>,
+        <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('privacy')">Privacyverklaring</button> en
+        <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('gedragscode')">Gedragscode</button>.</span>
+    </label>
+
     <div class="wizard-action-bar">
       <div class="wizard-action-bar-inner btn-row">
         <button class="btn btn-ghost" onclick="prevStep(2)">Terug</button>
-        <button class="btn btn-primary" onclick="nextStep(2)">Verder</button>
-      </div>
-    </div>
-  </div>
-
-
-  <div class="panel" id="step3">
-    <div class="panel-title scherm-titel">Je mediahoek</div>
-
-    <h2 class="hoofdstuk-kop">Profielfoto</h2>
-    <div class="field">
-      <div class="avatar-upload-area">
-        <div class="avatar-preview-wrap">
-          <div class="avatar-preview" id="avatarPreview" onclick="avatarTik()"></div>
-          <div class="avatar-edit-btn" onclick="document.getElementById('avatarInput').click()">Wijzig</div>
-          <button type="button" class="avatar-remove-btn" id="avatarRemoveBtn" onclick="askRemoveAvatar()" aria-label="Profielfoto verwijderen">✕</button>
-        </div>
-
-        <div class="avatar-info">
-          <strong><span class="kop-zonder-foto">Upload een foto van jezelf</span><span class="kop-met-foto">Je profielfoto</span></strong>
-          <p class="kop-met-foto">Tik op je foto om hem te verschuiven.</p>
-        </div>
-      </div>
-      <input type="file" accept="image/*" class="avatar-upload-input" id="avatarInput" autocomplete="off" onchange="handleAvatarUpload(this.files[0]); this.value=''">
-    </div>
-
-    <h2 class="hoofdstuk-kop">Foto's, video's en links</h2>
-
-
-
-
-
-
-    <p class="banner-teller" id="wizardBannerTeller"></p>
-    <div class="media-raster" id="mediaGrid"></div>
-    <input type="file" id="mediaInvoer" class="media-invoer" multiple autocomplete="off" onchange="handleFileSelect(this.files); this.value=''">
-
-
-
-
-
-
-
-
-    <div class="laatste-stap">
-      <h2 class="hoofdstuk-kop">De laatste stap</h2>
-      <label class="akkoord-regel">
-        <input type="checkbox" id="consentCheckbox" onchange="updateSubmitProfileState()">
-        <span>Ik ga akkoord met de
-          <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('terms')">Gebruiksvoorwaarden</button>,
-          <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('privacy')">Privacyverklaring</button> en
-          <button type="button" class="tekst-knop" onclick="event.preventDefault();openLegalModal('gedragscode')">Gedragscode</button>.</span>
-      </label>
-    </div>
-
-    <div class="wizard-action-bar">
-      <div class="wizard-action-bar-inner btn-row">
-        <button class="btn btn-ghost" onclick="prevStep(3)">Terug</button>
         <button class="btn btn-primary" id="submitProfileBtn" onclick="submitProfile()" disabled>Profiel aanmaken</button>
       </div>
     </div>
@@ -1715,6 +1632,8 @@
     <div id="emailBevestigBanner"></div>
 
     <div id="bandInvitesBanner"></div>
+
+    <div id="profielAfBanner"></div>
     <div id="myProfileContent" class="profiel-pagina"></div>
   </div>
 </div>
@@ -2263,6 +2182,21 @@
 
 
 
+
+<div class="modal-overlay venster-scherm" id="fotoVraagModal" data-close="fotoVraagSluiten">
+  <div class="modal-box foto-vraag">
+    <h2 class="scherm-titel">Maak je profiel af</h2>
+    <h2 class="hoofdstuk-kop" id="fotoVraagKop"></h2>
+    <p class="panel-sub">Laat muzikanten in je buurt zien wie je bent.</p>
+    <div class="af-hoes" id="fotoVraagHoes"></div>
+    <div class="af-lijst" id="fotoVraagRijen"></div>
+    <input type="file" accept="image/*" class="avatar-upload-input" id="fotoVraagInvoer" autocomplete="off" onchange="fotoVraagKies(this.files[0]); this.value=''">
+    <button type="button" class="btn btn-ghost foto-vraag-knop" onclick="fotoVraagSluiten()">Naar mijn profiel</button>
+  </div>
+</div>
+
+
+
 <div class="modal-overlay" id="mediaLightbox" data-close="closeMediaLightbox" onclick="if(event.target===this)closeMediaLightbox()">
   <div class="modal-box" style="padding:12px;display:flex;align-items:center;justify-content:center;">
     <button class="modal-close" onclick="closeMediaLightbox()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
@@ -2587,16 +2521,16 @@
 
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
-<link rel="preload" href="core.js?v=20261227f" as="script">
-<link rel="preload" href="utils.js?v=20261227c" as="script">
+<link rel="preload" href="core.js?v=20261228a" as="script">
+<link rel="preload" href="utils.js?v=20261228a" as="script">
 <link rel="preload" href="veiligheid.js?v=20261227a" as="script">
-<link rel="preload" href="auth.js?v=20261227a" as="script">
-<link rel="preload" href="postcode.js?v=20261227b" as="script">
-<link rel="preload" href="wizard.js?v=20261227c" as="script">
-<link rel="preload" href="ouder.js?v=20261227a" as="script">
+<link rel="preload" href="auth.js?v=20261228a" as="script">
+<link rel="preload" href="postcode.js?v=20261228a" as="script">
+<link rel="preload" href="wizard.js?v=20261228a" as="script">
+<link rel="preload" href="ouder.js?v=20261228a" as="script">
 <link rel="preload" href="search.js?v=20261225a" as="script">
-<link rel="preload" href="musicians.js?v=20261227c" as="script">
-<link rel="preload" href="bands.js?v=20261227c" as="script">
+<link rel="preload" href="musicians.js?v=20261228a" as="script">
+<link rel="preload" href="bands.js?v=20261228a" as="script">
 <link rel="preload" href="messages.js?v=20261227a" as="script">
 <link rel="preload" href="push.js?v=20261227a" as="script">
 <link rel="preload" href="modals-shared.js?v=20261116a" as="script">
@@ -2613,16 +2547,16 @@
 
   window.ttBackendMissing = (typeof supabase === 'undefined' || typeof supabase.createClient !== 'function');
 </script>
-<script src="core.js?v=20261227f"></script>
-<script src="utils.js?v=20261227c"></script>
+<script src="core.js?v=20261228a"></script>
+<script src="utils.js?v=20261228a"></script>
 <script src="veiligheid.js?v=20261227a"></script>
-<script src="auth.js?v=20261227a"></script>
-<script src="postcode.js?v=20261227b"></script>
-<script src="wizard.js?v=20261227c"></script>
-<script src="ouder.js?v=20261227a"></script>
+<script src="auth.js?v=20261228a"></script>
+<script src="postcode.js?v=20261228a"></script>
+<script src="wizard.js?v=20261228a"></script>
+<script src="ouder.js?v=20261228a"></script>
 <script src="search.js?v=20261225a"></script>
-<script src="musicians.js?v=20261227c"></script>
-<script src="bands.js?v=20261227c"></script>
+<script src="musicians.js?v=20261228a"></script>
+<script src="bands.js?v=20261228a"></script>
 <script src="messages.js?v=20261227a"></script>
 <script src="push.js?v=20261227a"></script>
 <script src="modals-shared.js?v=20261116a"></script>

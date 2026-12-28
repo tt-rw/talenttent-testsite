@@ -1648,7 +1648,6 @@ function showView(view, mode, extra) {
 
 
     if (typeof hervatRegistratie === 'function') hervatRegistratie();
-    wizHoesBijwerken();
   }
 
 
@@ -2360,10 +2359,10 @@ function appTerug() {
     if (tegelHeeftWijzigingen()) {
       vraagOpslaanBijTerug('Wijzigingen opslaan?', 'Opslaan', 'Niet opslaan',
         () => document.querySelector('#' + TEGEL_SCREENS[activeTegelScreen] + ' .wizard-action-bar .btn-primary')?.click(),
-        () => { openTegelOverview(); werkTerugKnopBij(); });
+        () => { if (!afTerugNaarLijst(activeTegelScreen)) openTegelOverview(); werkTerugKnopBij(); });
       return;
     }
-    openTegelOverview();
+    if (!afTerugNaarLijst(activeTegelScreen)) openTegelOverview();
     werkTerugKnopBij();
     return;
   }

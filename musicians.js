@@ -1053,9 +1053,10 @@ function openTegelOverview() {
   else renderTegels();
 }
 
-function openTegelScreen(id) {
+function openTegelScreen(id, naLaden) {
   if (!TEGEL_SCREENS[id]) return;
   activeTegelScreen = id;
+  afTegel = null;
   zetVasteBalkRuimte(id);
   werkTerugKnopBij();
   document.getElementById('tegelOverviewScreen').style.display = 'none';
@@ -1067,7 +1068,7 @@ function openTegelScreen(id) {
   zetOpslaanAan(false);
   tegelOpenVolg++;
   tegelLadenStart(id);
-  TEGEL_OPEN[id]().then(werkOpslaanBij, werkOpslaanBij);
+  TEGEL_OPEN[id]().then(() => { werkOpslaanBij(); if (naLaden && activeTegelScreen === id) naLaden(); }, werkOpslaanBij);
 }
 
 
@@ -1641,12 +1642,8 @@ function mhRenderAvatar() {
 }
 
 async function mhHandleAvatarUpload(file) {
-  if (!file) return;
-  const typeProblem = fileTypeProblem(file, AVATAR_MIME_TYPES, AVATAR_TYPE_LABEL);
-  if (typeProblem) { showToast(typeProblem); return; }
-  { const groot = bestandTeGrootMelding(file, 5 * 1024 * 1024); if (groot) { showToast(groot); return; } }
-  const uit = await kiesUitsnede(file, 'rond');
-  if (uit) mhAvatarZetten({ file: uit, kader: uit.kader, bron: file });
+  const uit = await profielfotoKiezen(file);
+  if (uit) mhAvatarZetten(uit);
 }
 
 

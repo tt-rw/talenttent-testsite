@@ -161,7 +161,6 @@ function applyResolvedCity(cityName, normalizedZip, statusEl) {
   state.city = cityName;
   state.zip  = normalizedZip;
   postcodeResolved = true;
-  wizHoesBijwerken();
 
 
   statusEl.textContent = '';
@@ -570,7 +569,6 @@ function selectCitySuggestion(name, listId) {
     state.zip = document.getElementById('zip').value;
     state.citySource = 'manual';
     postcodeResolved = true;
-    wizHoesBijwerken();
     document.getElementById('postcodeStatus').textContent = '';
     zetUitslag('postcodeStatus', '');
     closeAC(listId);

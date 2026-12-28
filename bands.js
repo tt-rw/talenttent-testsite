@@ -1271,12 +1271,6 @@ function bandVoortgang(b) {
 }
 
 
-function opsommingNL(lijst) {
-  if (lijst.length < 2) return lijst.join('');
-  return lijst.slice(0, -1).join(', ') + ' en ' + lijst[lijst.length - 1];
-}
-
-
 
 
 

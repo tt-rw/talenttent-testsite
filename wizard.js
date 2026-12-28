@@ -29,15 +29,12 @@ function saveOnboardingProgress() {
 
 
       stap: state.currentStep,
-      fname: state.fname, lname: state.lname, birth_date: state.birth_date,
+      fname: state.fname, birth_date: state.birth_date,
       username: state.username,
-      city: state.city, zip: state.zip, bio: state.bio, citySource: state.citySource,
-      naamTonen: state.naamTonen,
+      city: state.city, zip: state.zip, citySource: state.citySource,
       instruments: state.instruments, instrumentLevels: state.instrumentLevels, genres: state.genres, songs: state.songs,
-      mediaLinks: state.mediaLinks,
 
       tijd: Date.now()
-
 
     }));
   } catch (e) {
@@ -56,7 +53,6 @@ function clearOnboardingProgress() {
 
 function populateWizardFieldsFromState() {
   document.getElementById('fname').value = state.fname;
-  document.getElementById('lname').value = state.lname;
   document.getElementById('birth_date').value = state.birth_date;
   document.getElementById('zip').value = state.zip;
   document.getElementById('username').value = state.username || '';
@@ -74,25 +70,10 @@ function populateWizardFieldsFromState() {
     cityFieldPWF.readOnly = true; cityFieldPWF.style.cursor = 'not-allowed';
   }
   document.getElementById('postcodeStatus').textContent = '';
-  document.getElementById('bio').value = state.bio;
-  veldGroeit(document.getElementById('bio'));
-  updateCharCounter('bio', 'bioTeller', 1000);
-  naamKeuzeBijwerken(WIZ_NAAM, state.naamTonen);
-
   renderInstrumentBadges('wizard');
   if (PICKERS.genre) renderPickerBadges(PICKERS.genre);
 
   renderSongs();
-  renderMediaGrid();
-
-  const avatarPreview = document.getElementById('avatarPreview');
-  if (state.avatarUrl) {
-    avatarPreview.innerHTML = `<img ${kleinFotoAttr(safeUrl(state.avatarUrl))} alt="profielfoto">`;
-    document.getElementById('avatarRemoveBtn').classList.add('visible');
-  } else {
-    avatarPreview.innerHTML = '';
-    document.getElementById('avatarRemoveBtn').classList.remove('visible');
-  }
 }
 
 
@@ -179,29 +160,23 @@ function hervatRegistratie() {
 
 
 function opgeslagenStap(saved) {
-  if (Number.isInteger(saved.stap)) return saved.stap;
-  const oud = saved.step || 0;
-  return oud >= 3 ? oud - 1 : oud;
+  const stap = Number.isInteger(saved.stap) ? saved.stap : (saved.step || 0);
+  return Math.min(stap, 2);
 }
 
 
 
 function vulStateUitVoortgang(saved) {
   state.fname = saved.fname || '';
-  state.lname = saved.lname || '';
   state.username = saved.username || '';
   state.birth_date = saved.birth_date || '';
   state.city = saved.city || '';
   state.zip = saved.zip || '';
-  state.bio = saved.bio || '';
-  state.naamTonen = saved.naamTonen === 'gebruikersnaam' ? 'gebruikersnaam' : 'echt';
   state.citySource = saved.citySource || 'cache';
   state.instruments = saved.instruments || [];
   state.instrumentLevels = saved.instrumentLevels || {};
   state.genres = saved.genres || [];
   state.songs = saved.songs || [];
-
-  state.mediaLinks = (saved.mediaLinks || []).filter(l => l && String(l.url || '').trim());
   postcodeResolved = !!state.zip;
 }
 
@@ -258,6 +233,8 @@ async function loadMyProfile(opties) {
 
   const uitnodigingen = document.getElementById('bandInvitesBanner');
   if (uitnodigingen && uitnodigingen.dataset.mid !== String(myMusicianId)) { uitnodigingen.innerHTML = ''; delete uitnodigingen.dataset.mid; }
+  const afMelding = document.getElementById('profielAfBanner');
+  if (afMelding && afMelding.dataset.uid !== wie) afMelding.innerHTML = '';
   const el = document.getElementById('myProfileContent');
 
   if (!(opties && opties.behoud && el.dataset.klaar === wie)) {
@@ -329,6 +306,7 @@ async function loadMyProfile(opties) {
 
   fitProfileName(el);
   loadBandInvites(m.id);
+  naAanmeldenTonen(m);
 
 
   myStand = m.stand || 'actief';
@@ -428,45 +406,26 @@ async function persistEditedProfile(mid) {
   if (!mid) return;
   const { error: uErr } = rijenGeraakt(await db.from('musicians').update({
     fname:            state.fname,
-    lname:            state.lname || null,
     username:         state.username,
     birth_date:       toISODate(state.birth_date),
     city:             state.city,
     zip:              state.zip || null,
-    bio:              state.bio || null,
-    naam_tonen:       state.naamTonen,
-    avatar_url:       state.avatarUrl || null,
-    ...wazigVeld(state.avatarUrl),
-    ...fotoBronVelden(),
     city_source:      state.citySource || 'cache',
     profile_complete: true,
   }).eq('id', mid).select('id'));
   if (uErr) throw uErr;
-  opslagOpruimen('avatars', currentUser && currentUser.id, [state.avatarUrl, fotoBronVelden().avatar_bron]);
 
 
 
 
-
-
-
-
-  const linkMedia = state.mediaLinks
-    .filter(l => l.url.trim())
-    .map(l => ({ media_type: 'link', url: l.url, platform: detectPlatform(l.url), in_banner: !!l.inBanner }));
-  const fileMedia = state.mediaFiles
-    .filter(m => m.url && !m.uploading && !m.url.startsWith('blob:'))
-    .map(m => ({ media_type: m.type, url: m.url, in_banner: !!m.inBanner, uitsnede: bannerKader(m), wazig: wazigVoor(m.url) }));
 
   const { error: kErr } = await db.rpc('tt_save_musician_koppelingen', {
     p_musician_id: mid,
     p_instruments: state.instruments.map(instrument => ({ instrument, niveau: state.instrumentLevels[instrument] || null })),
     p_genres:      state.genres.map(genre => ({ genre })),
     p_songs:       state.songs.map(s => ({ song_title: s.title, song_artist: s.artist, mastery_level: s.level })),
-    p_media:       linkMedia.concat(fileMedia),
   });
   if (kErr) throw kErr;
-  opslagOpruimen('media', currentUser && currentUser.id, fileMedia.map(m => m.url));
 
   state.savedId = mid;
 }
@@ -730,8 +689,7 @@ async function submitProfile() {
   }
 
 
-  if (document.querySelector('#avatarPreview .avatar-uploading')) { showToast('Je foto wordt nog geüpload. Even geduld.'); return; }
-  if (state.mediaFiles.some(m => m.uploading)) { showToast('Er wordt nog een bestand geüpload. Even geduld.'); return; }
+  if (showFieldErrors(nummersTekortFouten())) return;
 
 
 
@@ -767,49 +725,7 @@ async function submitProfile() {
     }
 
 
-
-
-
-
-    const uploadFotoVraag = (async () => {
-      if (!state.avatarFile) return true;
-      try {
-        const f = await fotoMetBronUploaden({ file: state.avatarFile, bron: state.avatarBron, kader: state.avatarKader }, userId);
-        state.avatarUrl = f.url;
-        state.avatarBron = f.bron;
-        state.avatarKader = f.kader;
-        return true;
-      } catch (e) {
-        logCaught('submitProfile', e);
-        state.avatarUrl = null;
-        return false;
-      } finally {
-        state.avatarFile = null;
-      }
-    })();
-
-
-
-
-
-    const uploadMediaVraag = Promise.all(state.mediaFiles.filter(m => m.bestand).map(async m => {
-      try {
-        const { url, path } = await uploadMediaFile(m.bestand, userId);
-        m.url = url;
-        m.path = path;
-        m.bestand = null;
-        return true;
-      } catch (e) {
-        logCaught('submitProfile-media', e);
-        m.url = '';
-        return false;
-      }
-    }));
-    const [fotoGelukt, mediaGelukt] = await Promise.all([uploadFotoVraag, uploadMediaVraag]);
-
-    const uploadMelding = mediaGelukt.includes(false)
-      ? 'Profiel opgeslagen, maar niet elke foto of video kon worden geüpload. Voeg wat ontbreekt later toe via profiel bewerken.'
-      : !fotoGelukt ? 'Profiel opgeslagen, maar de profielfoto kon niet worden geüpload. Voeg de foto later toe via profiel bewerken.' : '';
+    if (!state.username) state.username = await vrijeGebruikersnaam(state.fname);
 
 
 
@@ -823,16 +739,11 @@ async function submitProfile() {
         .from('musicians')
         .insert({
           fname:            state.fname,
-          lname:            state.lname || null,
           username:         state.username,
           birth_date:       toISODate(state.birth_date),
           city:             state.city,
           zip:              state.zip || null,
-          bio:              state.bio || null,
           profile_color:    DEFAULT_PROFILE_COLOR,
-          avatar_url:       state.avatarUrl || null,
-          ...wazigVeld(state.avatarUrl),
-          ...fotoBronVelden(),
           city_source:      state.citySource || 'cache',
           user_id:          userId,
           profile_complete: true,
@@ -850,7 +761,7 @@ async function submitProfile() {
     clearOnboardingProgress();
     state.onboarding = false;
     state.ouderRoute = false;
-    if (uploadMelding) showToast(uploadMelding);
+    fotoVraagKlaarzetten(userId);
 
     if (await profielWachtOpBevestiging(mid)) { await bevestigingStarten(); return; }
     showSaveSuccess();
@@ -936,7 +847,7 @@ const DEFAULT_PROFILE_COLOR = '#FFB81C';
 function legeWizardState() {
   return {
     currentStep: 0,
-    fname: '', lname: '', birth_date: '', city: '', zip: '', bio: '',
+    fname: '', birth_date: '', city: '', zip: '',
     username: '',
     citySource: 'cache',
     regEmail: '', regPassword: '',
@@ -944,14 +855,7 @@ function legeWizardState() {
     instrumentLevels: {},
     genres: [],
     songs: [],
-    naamTonen: 'echt',
-    avatarUrl: null,
-    avatarFile: null,
-    avatarBron: null,
-    avatarKader: null,
     ouderRoute: false,
-    mediaFiles: [],
-    mediaLinks: [],
     onboarding: false
   };
 }
@@ -1003,20 +907,9 @@ function init() {
 
   syncViewToggles();
 
-
-
-  renderMediaGrid();
-
-
   document.getElementById('fname').addEventListener('input', () => {
     state.fname = document.getElementById('fname').value.trim();
   });
-  document.getElementById('bio').addEventListener('input', () => {
-    state.bio = document.getElementById('bio').value.trim();
-  });
-
-  document.getElementById('step0').addEventListener('input', () => { naamKeuzeBijwerken(WIZ_NAAM, state.naamTonen); wizHoesBijwerken(); });
-  naamKeuzeBijwerken(WIZ_NAAM, state.naamTonen);
 
 
 
@@ -1029,56 +922,14 @@ function init() {
 
 
 
-
-
-
-
-
-const WIZ_NAAM = { blok: 'naamKeuze', control: 'naamTonenControl', voorbeeld: 'naamVoorbeeld',
-  fname: 'fname', lname: 'lname', username: 'username', geboorte: 'birth_date' };
-function zetNaamTonen(waarde) {
-  state.naamTonen = waarde === 'gebruikersnaam' ? 'gebruikersnaam' : 'echt';
-  naamKeuzeBijwerken(WIZ_NAAM, state.naamTonen);
-  wizHoesBijwerken();
-  saveOnboardingProgress();
-}
-
-
-
-
-
-
-
-
-function wizHoesBijwerken() {
-  const vak = document.getElementById('wizHoes');
-  if (!vak) return;
-  const waarde = id => (document.getElementById(id)?.value || '').trim();
-  const datum = waarde('birth_date');
-  const leeftijd = leeftijdUitVeld(datum);
-  const naam = naamZoalsAnderen(waarde('fname'), waarde('lname'), waarde('username'),
-    state.naamTonen, leeftijd === null ? 16 : leeftijd) || 'Jouw naam';
-  const regel = `${leeftijd === null ? 'Je leeftijd' : leeftijd + ' jaar'} · ${waarde('city') || 'je plaats'}`;
-  if (!vak.querySelector('.hoes')) {
-    if (!vak.clientWidth) return;
-    vak.innerHTML = profielHoesHTML({ naam, media: [], regels: `<div class="profile-meta">${escHtml(regel)}</div>`, knoppen: '' });
-    hoesStarten(vak);
-  } else {
-    vak.querySelector('.profile-name').textContent = naam;
-    vak.querySelector('.profile-meta').textContent = regel;
-  }
-  fitProfileName(vak);
-}
-
-
-
 async function nextStep(from) {
   if (from === 0) {
     state.fname      = document.getElementById('fname').value.trim();
-    state.lname      = document.getElementById('lname').value.trim();
     state.birth_date = document.getElementById('birth_date').value.trim();
-    state.bio        = document.getElementById('bio').value.trim();
-    state.username   = document.getElementById('username').value.trim();
+
+    const leeftijd = calcAge(state.birth_date);
+    const metGebruikersnaam = ouderToestemmingNodig(leeftijd);
+    state.username   = metGebruikersnaam ? document.getElementById('username').value.trim() : '';
 
     if (!currentUser) {
       state.regEmail    = document.getElementById('regEmail').value.trim();
@@ -1092,25 +943,18 @@ async function nextStep(from) {
     clearFieldErrors('view-register');
     const fouten = [];
 
-
-
-
-
     if (!state.fname) {
       fouten.push(['fname', 'Vul je voornaam in']);
-    } else if (!naamPastInProfielkop(naamZoalsAnderen(state.fname, state.lname, state.username, state.naamTonen,
-        leeftijdUitVeld(state.birth_date) ?? 16) || state.fname)) {
-
+    } else if (!naamPastInProfielkop(state.fname)) {
 
 
 
       fouten.push(['fname', 'Deze naam is te lang om op je profiel te tonen. Maak hem korter']);
     } else {
-      for (const fout of naamBeheerFouten(state.fname, state.lname, 'fname', 'lname')) fouten.push(fout);
+      for (const fout of naamBeheerFouten(state.fname, '', 'fname')) fouten.push(fout);
     }
 
 
-    const leeftijd = calcAge(state.birth_date);
     const datumFout = geboortedatumFout(state.birth_date);
     if (datumFout) fouten.push(['birth_date', datumFout]);
 
@@ -1123,11 +967,13 @@ async function nextStep(from) {
 
 
 
-    if (!state.username) {
+    if (!metGebruikersnaam) {
+
+    } else if (!state.username) {
       fouten.push(['username', 'Kies een gebruikersnaam']);
     } else if (!usernameFormatValid(state.username)) {
       fouten.push(['username', 'Alleen letters, cijfers en underscore, 3-20 tekens']);
-    } else if (leeftijd >= 13 && leeftijd < 16 && state.username.toLowerCase() === state.fname.toLowerCase()) {
+    } else if (state.username.toLowerCase() === state.fname.toLowerCase()) {
       fouten.push(['username', 'Onder de 16 jaar moet de gebruikersnaam anders zijn dan je voornaam']);
     }
 
@@ -1145,7 +991,7 @@ async function nextStep(from) {
 
 
 
-      if (!ouderToestemmingNodig(leeftijd)) {
+      if (!metGebruikersnaam) {
         if (!state.regPassword) {
           fouten.push(['regPassword', 'Kies een wachtwoord']);
         } else if (state.regPassword.length < 8) {
@@ -1153,15 +999,13 @@ async function nextStep(from) {
         }
       }
     }
-    const bioFout = bioVoorbeeldFout('bio', 'muzikant');
-    if (bioFout) fouten.push(bioFout);
 
     if (showFieldErrors(fouten)) return;
 
 
 
 
-    const available = (usernameCheckedValue === state.username && usernameAvailable)
+    const available = (!metGebruikersnaam || (usernameCheckedValue === state.username && usernameAvailable))
       ? true
       : await checkUsernameAvailability();
     if (!available) {
@@ -1183,7 +1027,7 @@ async function nextStep(from) {
 
 
 
-    if (ouderToestemmingNodig(leeftijd)) {
+    if (metGebruikersnaam) {
       state.ouderRoute = true;
       state.onboarding = false;
       saveOnboardingProgress();
@@ -1213,10 +1057,6 @@ async function nextStep(from) {
     if (!state.genres.length) fouten.push(['genrePickerField', 'Kies minimaal één genre']);
     if (showFieldErrors(fouten)) return;
   }
-
-
-
-  if (from === 2 && showFieldErrors(nummersTekortFouten())) return;
   goTo(from + 1);
 }
 
@@ -1238,10 +1078,10 @@ async function prevStep(from) {
 
 
 function aanmeldingIngevuld() {
-  const velden = ['fname', 'lname', 'birth_date', 'username', 'zip', 'bio', 'regEmail']
+  const velden = ['fname', 'birth_date', 'username', 'zip', 'regEmail']
     .some(id => (document.getElementById(id)?.value || '').trim());
   return velden || !!leesOpgeslagenVoortgang()
-    || [state.instruments, state.genres, state.songs, state.mediaLinks, state.mediaFiles].some(l => l && l.length);
+    || [state.instruments, state.genres, state.songs].some(l => l && l.length);
 }
 
 
@@ -1280,7 +1120,6 @@ function goTo(step) {
   document.getElementById('stepLabel').textContent = `Stap ${step + 1} van ${dots.length}`;
 
   state.currentStep = step;
-  if (step === 0) wizHoesBijwerken();
   saveOnboardingProgress();
   window.scrollTo({top:0, behavior:'smooth'});
 
@@ -1540,190 +1379,210 @@ function uploadMediaFile(file, userId) {
 
 
 
-function fotoBronVelden() {
-  const bron = state.avatarUrl && typeof state.avatarBron === 'string' ? state.avatarBron : null;
-  return { avatar_bron: bron, avatar_kader: bron ? uitsnedeGeldig(state.avatarKader) : null };
-}
-
-async function handleAvatarUpload(file) {
-  if (!file) return;
 
 
-  const typeProblem = fileTypeProblem(file, AVATAR_MIME_TYPES, AVATAR_TYPE_LABEL);
-  if (typeProblem) { showToast(typeProblem); return; }
-  { const groot = bestandTeGrootMelding(file, 5 * 1024 * 1024); if (groot) { showToast(groot); return; } }
 
-  const uit = await kiesUitsnede(file, 'rond');
-  if (uit) avatarZetten({ file: uit, kader: uit.kader, bron: file });
+const FOTO_VRAAG_KEY = 'tt_foto_vraag';
+
+function fotoVraagKlaarzetten(userId) {
+  try { localStorage.setItem(FOTO_VRAAG_KEY, userId); } catch (e) { }
 }
 
 
-async function avatarTik() {
-  if (!state.avatarUrl && !state.avatarFile) { document.getElementById('avatarInput').click(); return; }
-  const uit = await fotoVerschuiven({ url: state.avatarUrl, bron: state.avatarBron, kader: state.avatarKader }, 'rond');
-  if (uit) avatarZetten(uit);
+
+
+const AF_KEER_KEY = 'tt_af_keer';
+const AF_KEER_MAX = 3;
+let afMeldingVan = null;
+let afMeldingAan = false;
+let afLijstVan = null;
+
+function afKeerLezen(wie) {
+  try {
+    const b = JSON.parse(localStorage.getItem(AF_KEER_KEY) || 'null');
+    return b && b.wie === wie ? b.n : 0;
+  } catch (e) { return AF_KEER_MAX; }
 }
 
-function avatarZetten(uit) {
-  const file = uit.file;
-
-
-  const blobUrl = URL.createObjectURL(file);
-  const preview = document.getElementById('avatarPreview');
-  preview.style.position = 'relative';
-  preview.innerHTML = `<img src="${blobUrl}" alt="profielfoto">`;
-  document.getElementById('avatarRemoveBtn').classList.add('visible');
-
-  if (!currentUser) {
+function afKeerZetten(wie, n) {
+  try { localStorage.setItem(AF_KEER_KEY, JSON.stringify({ wie, n })); } catch (e) { }
+}
 
 
 
-    state.avatarFile = file;
-    state.avatarBron = uit.bron;
-    state.avatarKader = uit.kader;
-    state.avatarUrl = null;
+async function naAanmeldenTonen(m) {
+  const wie = gebruikerId();
+  if (!wie) return;
+  let nieuw = false;
+  try { nieuw = localStorage.getItem(FOTO_VRAAG_KEY) === wie; } catch (e) { }
+  const melding = afMeldingVan === wie ? afMeldingAan : afKeerLezen(wie) < AF_KEER_MAX;
+  const lijst = nieuw || afLijstVan === wie;
+  if (!lijst && !melding) { document.getElementById('profielAfBanner').innerHTML = ''; return; }
+  const [{ data, error }, naam] = await Promise.all([
+    db.from('musicians').select('wacht_op_bevestiging').eq('id', m.id).maybeSingle(), db.rpc('tt_mijn_naam')]);
+  if (error || naam.error) { logCaught('naAanmeldenTonen', error || naam.error); return; }
+  if (!data || data.wacht_op_bevestiging) return;
+  if (gebruikerId() !== wie) return;
+  const eigen = (Array.isArray(naam.data) ? naam.data[0] : naam.data) || {};
+  if (lijst) {
+    if (huidigeView !== 'myprofile') return;
+    try { localStorage.removeItem(FOTO_VRAAG_KEY); } catch (e) { }
+    afMeldingVan = wie; afMeldingAan = false;
+    fotoVraagTonen(m, eigen);
     return;
   }
-
-
-  preview.insertAdjacentHTML('beforeend',
-    `<div class="avatar-uploading" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.4);border-radius:50%;">
-       <div class="save-spinner" style="width:24px;height:24px;border-width:3px;margin:0;"></div>
-     </div>`);
-  fotoMetBronUploaden(uit, currentUser.id).then(({ url, bron, kader }) => {
-    state.avatarUrl = url;
-    state.avatarBron = bron;
-    state.avatarKader = kader;
-    state.avatarFile = null;
-    preview.querySelector('.avatar-uploading')?.remove();
-  }).catch(e => {
-    logCaught('uploadAvatar', e);
-    preview.querySelector('.avatar-uploading')?.remove();
-    showToast(friendlyErrorMessage(e, 'je foto uploaden'));
-    removeAvatar();
-  });
+  const rijen = profielAfRijen(m, eigen);
+  if (afMeldingVan !== wie) {
+    afMeldingVan = wie; afMeldingAan = rijen.length > 0;
+    if (afMeldingAan) afKeerZetten(wie, afKeerLezen(wie) + 1);
+  }
+  profielAfTonen(rijen, wie);
 }
 
 
 
 
-function askRemoveAvatar() {
-  showConfirm('Profielfoto verwijderen?', removeAvatar, 'Ja, verwijderen');
+
+
+function profielAfRijen(m, naam) {
+  const volwassen = m.age >= 16;
+  const media = m.musician_media || [];
+  return [
+    { tegel: 'mediahoek', wat: media.length ? [!m.avatar_url && 'profielfoto'] : ["foto's", "video's", 'banner'] },
+    { tegel: 'wieBenJe', wat: [volwassen && !(naam.lname || '').trim() && 'achternaam',
+      volwassen && isGemaakteGebruikersnaam(m.username, naam.fname) && 'gebruikersnaam',
+      !(m.bio || '').trim() && 'bio'] },
+    { tegel: 'jeSetlist', wat: [(m.musician_songs || []).length <= 3 && 'meer nummers toevoegen'] },
+  ].map(r => ({ tegel: r.tegel, wat: r.wat.filter(Boolean) })).filter(r => r.wat.length);
 }
 
-function removeAvatar() {
-  state.avatarUrl = null;
-  state.avatarFile = null;
-  state.avatarBron = null;
-  state.avatarKader = null;
-  const preview = document.getElementById('avatarPreview');
-  preview.innerHTML = '';
-  preview.style.borderColor = '';
-  document.getElementById('avatarRemoveBtn').classList.remove('visible');
+const AF_PIJL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+
+function afRijenHTML(rijen) {
+  return rijen.map(r => {
+    const tekst = opsommingNL(r.wat);
+    return `<button type="button" class="af-rij" onclick="profielAfOpenen('${r.tegel}')"><span>${tekst.charAt(0).toUpperCase() + tekst.slice(1)}</span>${AF_PIJL}</button>`;
+  }).join('');
 }
 
-
-
-
-function mediaToevoegenKeuze(sel) {
-  mediaToevoegenStart(sel, state.mediaFiles, state.mediaLinks, 'mediaInvoer', url => {
-    state.mediaLinks.push({ url, inBanner: false });
-    renderMediaGrid();
-  });
+function profielAfTonen(rijen, wie) {
+  const el = document.getElementById('profielAfBanner');
+  if (!el) return;
+  el.dataset.uid = wie;
+  if (!afMeldingAan || !rijen.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `
+    <div class="melding melding-met-sluit">
+      <button type="button" class="modal-close" onclick="profielAfSluiten()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <p class="melding-kop">Maak je profiel af</p>
+      <p class="melding-tekst">Met een compleet profiel val je meer op.</p>
+      ${afRijenHTML(rijen)}
+    </div>`;
 }
 
-
-
-
-function handleFileSelect(files) {
-  Array.from(files).forEach(file => {
-    if (state.mediaFiles.length >= GRENZEN.beeld) { showToast(`Maximum van ${GRENZEN.beeld} bestanden bereikt.`); return; }
-    const isVideo = (file.type || '').toLowerCase().startsWith('video/');
-
-
-    const typeProblem = fileTypeProblem(file, MEDIA_MIME_TYPES, MEDIA_TYPE_LABEL);
-    if (typeProblem) { showToast(`"${file.name}": ${typeProblem}`); return; }
-    { const groot = bestandTeGrootMelding(file, 50 * 1024 * 1024); if (groot) { showToast(groot, isVideo ? VIDEO_TE_GROOT_MS : undefined); return; } }
-
-    const blobUrl = URL.createObjectURL(file);
-    const type = isVideo ? 'video' : 'foto';
-    const entry = { name: file.name, url: blobUrl, path: null, type, uploading: true, inBanner: false };
-    state.mediaFiles.push(entry);
-    renderMediaGrid();
-
-    if (!currentUser) {
-
-
-
-
-
-
-      entry.uploading = false;
-      entry.bestand = file;
-      renderMediaGrid();
-      return;
-    }
-
-    uploadMediaFile(file, currentUser.id).then(({ url, path }) => {
-      entry.url = url;
-      entry.path = path;
-      entry.uploading = false;
-      renderMediaGrid();
-    }).catch(e => {
-      logCaught('uploadMedia', e);
-      showToast(`"${file.name}": ${friendlyErrorMessage(e, 'het bestand uploaden')}`);
-      const idx = state.mediaFiles.indexOf(entry);
-      if (idx !== -1) state.mediaFiles.splice(idx, 1);
-      renderMediaGrid();
-    });
-  });
+function profielAfSluiten() {
+  afMeldingAan = false;
+  afKeerZetten(gebruikerId(), AF_KEER_MAX);
+  document.getElementById('profielAfBanner').innerHTML = '';
 }
 
-function renderMediaGrid() {
-  const grid = document.getElementById('mediaGrid');
-  grid.innerHTML = mediaRasterHTML(state.mediaFiles, state.mediaLinks, '');
-  bannerTellerBijwerken('wizardBannerTeller', state.mediaFiles, state.mediaLinks);
+function profielAfOpenen(tegel) {
+  showView('profieltegels');
+  openTegelScreen(tegel);
 }
 
 
 
-function toggleMediaBanner(i) {
-  return bannerTekenTik(state.mediaFiles[i], state.mediaFiles, state.mediaLinks, 'mediaGrid', 'wizardBannerTeller');
+
+
+function afPunten(m, naam) {
+  return [
+    !(m.musician_media || []).length && { tekst: "Foto's en video's", tegel: 'mediahoek' },
+    m.age >= 16 && !(naam.lname || '').trim() && { tekst: 'Achternaam', tegel: 'wieBenJe', veld: 'wbjLname' },
+    !(m.bio || '').trim() && { tekst: 'Korte bio', tegel: 'wieBenJe', veld: 'wbjBio' },
+    (m.musician_songs || []).length <= 3 && { tekst: 'Meer nummers', tegel: 'jeSetlist' },
+  ].filter(Boolean);
 }
 
-function speelMedia(i) {
-  mediaTegelTik(state.mediaFiles[i]);
+function fotoVraagTonen(m, naam) {
+  const punten = afPunten(m, naam);
+  if (m.avatar_url && !punten.length) { fotoVraagSluiten(); return; }
+  afLijstVan = gebruikerId();
+  document.getElementById('fotoVraagRijen').innerHTML = punten.map(p =>
+    `<button type="button" class="af-rij" onclick="afPuntOpenen('${p.tegel}', '${p.veld || ''}')"><span>${p.tekst}</span><span class="af-doe">Toevoegen</span></button>`).join('');
+  document.getElementById('fotoVraagKop').textContent = `${(naam.fname || '').trim() || displayNameOf(m)}, je bent er bijna`;
+
+  const vak = document.getElementById('fotoVraagHoes');
+  document.getElementById('fotoVraagModal').classList.add('visible');
+  vak.innerHTML = profielHoesHTML({ naam: displayNameOf(m), foto: safeUrl(m.avatar_url), media: [], knoppen: '',
+    regels: `<div class="profile-meta">${escHtml([m.age ? m.age + ' jaar' : '', m.city].filter(Boolean).join(' · '))}</div>`,
+    fotoToevoegen: "document.getElementById('fotoVraagInvoer').click()", fotoKnop: 'Profielfoto kiezen' });
+  hoesStarten(vak);
+  fitProfileName(vak);
 }
 
-function removeMedia(i) {
-  const entry = state.mediaFiles[i];
-  state.mediaFiles.splice(i,1);
-  renderMediaGrid();
+let afTegel = null;
+
+function afPuntOpenen(tegel, veld) {
+  document.getElementById('fotoVraagModal').classList.remove('visible');
+  showView('profieltegels');
+  openTegelScreen(tegel, () => { if (veld) afVeldInBeeld(veld); });
+  afTegel = tegel;
+}
+
+function afVeldInBeeld(id) {
+  const veld = document.getElementById(id);
+  veld.closest('.field').scrollIntoView({ block: 'center' });
+  veld.focus({ preventScroll: true });
+}
 
 
-  if (entry?.path) {
-    db.storage.from('media').remove([entry.path, fotoKleinPad(entry.path)]).then(() => {}, e => logCaught('removeMedia', e));
+
+function afTerugNaarLijst(tegel) {
+  if (afTegel !== tegel || !afLijstVan || afLijstVan !== gebruikerId()) return false;
+  afTegel = null;
+  popNavStap('myprofile');
+  document.getElementById('fotoVraagModal').classList.add('visible');
+  return true;
+}
+
+function fotoVraagSluiten() {
+  afLijstVan = null;
+  document.getElementById('fotoVraagModal').classList.remove('visible');
+}
+
+async function fotoVraagKies(file) {
+  const uit = await profielfotoKiezen(file);
+  if (!uit) return;
+  const wie = gebruikerId();
+  showSaving('Foto opslaan...', 'Een ogenblik geduld.');
+  try {
+    const foto = await fotoMetBronUploaden(uit, wie);
+    if (gebruikerId() !== wie) return;
+    const { error } = rijenGeraakt(await db.from('musicians')
+      .update({ avatar_url: foto.url, ...wazigVeld(foto.url), avatar_bron: foto.bron, avatar_kader: foto.kader })
+      .eq('id', myMusicianId).select('id'));
+    if (error) throw error;
+    fotoVraagSluiten();
+    showToast('Je foto staat op je profiel.');
+    loadMyProfile({ behoud: true });
+  } catch (e) {
+    logCaught('fotoVraagKies', e);
+    showToast(friendlyErrorMessage(e, 'je foto opslaan'));
+  } finally {
+    hideSaving();
   }
 }
 
 
 
+async function profielfotoKiezen(file) {
+  if (!file) return null;
 
 
-
-function toggleLinkBanner(i) {
-  linkBannerTik(state.mediaLinks[i], i, state.mediaFiles, state.mediaLinks, 'mediaGrid', 'wizardBannerTeller');
-}
-
-function speelLink(i) {
-  const l = state.mediaLinks[i];
-  if (!l || !l.url.trim()) return;
-  openMediaSpeler(l.url, 'link', null, detectPlatform(l.url));
-}
-
-function removeLink(i) {
-  state.mediaLinks.splice(i, 1);
-  renderMediaGrid();
+  const melding = fileTypeProblem(file, AVATAR_MIME_TYPES, AVATAR_TYPE_LABEL) || bestandTeGrootMelding(file, 5 * 1024 * 1024);
+  if (melding) { showToast(melding); return null; }
+  const uit = await kiesUitsnede(file, 'rond');
+  return uit ? { file: uit, kader: uit.kader, bron: file } : null;
 }
 
 

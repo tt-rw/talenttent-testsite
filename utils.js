@@ -1258,6 +1258,12 @@ function escHtml(s) {
   ));
 }
 
+
+function opsommingNL(lijst) {
+  if (lijst.length < 2) return lijst.join('');
+  return lijst.slice(0, -1).join(', ') + ' en ' + lijst[lijst.length - 1];
+}
+
 function jsAttr(s) {
   return escHtml(String(s ?? '')
     .replace(/\\/g, '\\\\')
@@ -2794,7 +2800,7 @@ function closeMediaSpeler() {
 
 
 function mediaFnNaam(voorvoegsel, naam) {
-  return voorvoegsel ? voorvoegsel + naam.charAt(0).toUpperCase() + naam.slice(1) : naam;
+  return voorvoegsel + naam.charAt(0).toUpperCase() + naam.slice(1);
 }
 
 
@@ -2835,7 +2841,7 @@ const PLUS_TEKEN = '<svg class="media-toevoegen-plus" viewBox="0 0 24 24" fill="
 
 function mediaRasterHTML(bestanden, links, voorvoegsel) {
   const fn = n => mediaFnNaam(voorvoegsel, n);
-  const id = voorvoegsel || 'wiz';
+  const id = voorvoegsel;
   const tegels = bestanden.map((m, i) => mediaKaartHTML(m, i, fn))
     .concat(links.map((l, i) => mediaLinkKaartHTML(l, i, fn)));
   tegels.push(`<div class="menu-anchor media-toevoegen-plek">` +
@@ -3158,6 +3164,7 @@ const HOES_PIJL = r => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 
 
 
+
 function profielHoesHTML(o) {
   const items = profielBannerItems(o.media);
 
@@ -3188,7 +3195,7 @@ function profielHoesHTML(o) {
 
 
   const knop = podium && o.fotoToevoegen
-    ? `<button type="button" class="btn btn-primary hoes-foto-knop" onclick="${o.fotoToevoegen}">Voeg een foto toe</button>` : '';
+    ? `<button type="button" class="btn btn-primary hoes-foto-knop" onclick="${o.fotoToevoegen}">${o.fotoKnop || 'Voeg een foto toe'}</button>` : '';
 
   const vlakken = banner.map((it, i) => {
     const url = it.veilig;

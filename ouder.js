@@ -60,6 +60,8 @@ function ouderLeeftijdsregel() {
   const nodig = ouderToestemmingNodig(ouderLeeftijdUitVeld());
   regel.style.display = nodig ? '' : 'none';
 
+  document.getElementById('gebruikersnaamVeld').style.display = nodig ? '' : 'none';
+
 
 
 
