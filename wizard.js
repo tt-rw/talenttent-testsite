@@ -45,6 +45,19 @@ function saveOnboardingProgress() {
   }
 }
 
+
+
+function bewaarEersteStap() {
+  if (currentUser || state.currentStep !== 0) return;
+  const v = id => document.getElementById(id).value.trim();
+  Object.assign(state, { fname: v('fname'), birth_date: v('birth_date'), username: v('username'), zip: v('zip'), city: v('city'), regEmail: v('regEmail') });
+  if (state.ouderRoute) { saveOnboardingProgress(); return; }
+  const leeg = !['fname', 'birth_date', 'username', 'zip', 'city', 'regEmail'].some(k => state[k])
+    && ![state.instruments, state.genres, state.songs].some(l => l.length);
+  state.onboarding = !leeg;
+  if (leeg) clearOnboardingProgress(); else saveOnboardingProgress();
+}
+
 function clearOnboardingProgress() {
   try { localStorage.removeItem(ONBOARDING_STORAGE_KEY); } catch (e) { }
 }
@@ -138,7 +151,13 @@ function hervatRegistratie() {
   if (emailVeld && !currentUser) emailVeld.value = state.regEmail;
   const vinkje = document.getElementById('consentCheckbox');
   if (vinkje && saved.akkoord) { vinkje.checked = true; updateSubmitProfileState(); }
-  if (!state.ouderRoute) { goTo(opgeslagenStap(saved)); return true; }
+  if (!state.ouderRoute) {
+    goTo(opgeslagenStap(saved));
+    ouderLeeftijdsregel();
+    if (state.username) scheduleUsernameCheck();
+    if (/^[1-9][0-9]{3}$/.test(state.zip) && !state.city) onPostcodeInput(state.zip);
+    return true;
+  }
 
   const aanvraag = ouderAanvraagLezen();
 
@@ -870,9 +889,13 @@ async function accountAanmaken() {
 
 
 
+
+let naarLaatsteStap = false;
+
 function terugNaarVeld(id, tekst) {
   document.getElementById('saveOverlay').classList.remove('visible');
   if (state.ouderRoute) { setFieldError(document.getElementById('ouderWachtwoordVeld'), tekst); return; }
+  naarLaatsteStap = true;
   goTo(0);
   showFieldErrors([[id, tekst]]);
 }
@@ -913,6 +936,7 @@ let state = legeWizardState();
 
 function wizardLeegmaken() {
   state = legeWizardState();
+  naarLaatsteStap = false;
   postcodeResolved = false;
   const view = document.getElementById('view-register');
   if (!view) return;
@@ -952,9 +976,8 @@ function init() {
 
   syncViewToggles();
 
-  document.getElementById('fname').addEventListener('input', () => {
-    state.fname = document.getElementById('fname').value.trim();
-  });
+
+  ['input', 'change'].forEach(e => document.getElementById('step0').addEventListener(e, bewaarEersteStap));
 
 
 
@@ -966,6 +989,19 @@ function init() {
 }
 
 
+
+
+
+
+async function emailBezet(email) {
+  if (currentUser) return false;
+  try {
+    const { data, error } = await Promise.race([db.rpc('tt_email_bezet', { p_email: email }),
+      new Promise(klaar => setTimeout(() => klaar({ data: false }), 4000))]);
+    if (error) throw error;
+    return data === true;
+  } catch (e) { logCaught('emailBezet', e); return false; }
+}
 
 async function nextStep(from) {
   if (from === 0) {
@@ -1021,8 +1057,8 @@ async function nextStep(from) {
       fouten.push(['username', 'Kies een gebruikersnaam']);
     } else if (!usernameFormatValid(state.username)) {
       fouten.push(['username', 'Alleen letters, cijfers en underscore, 3-20 tekens']);
-    } else if (state.username.toLowerCase() === state.fname.toLowerCase()) {
-      fouten.push(['username', 'Onder de 16 jaar moet de gebruikersnaam anders zijn dan je voornaam']);
+    } else if (gebruikersnaamIsVoornaam(state.username, 'username')) {
+      fouten.push(['username', TEKST_NAAM_IS_VOORNAAM]);
     }
 
     if (!currentUser) {
@@ -1056,6 +1092,7 @@ async function nextStep(from) {
     const available = (!metGebruikersnaam || (usernameCheckedValue === state.username && usernameAvailable))
       ? true
       : await checkUsernameAvailability();
+    if (available === null) return;
     if (!available) {
 
 
@@ -1086,10 +1123,12 @@ async function nextStep(from) {
       ouderStapTonen();
       return;
     }
+    if (await emailBezet(state.regEmail)) { showFieldErrors([['regEmail', TEKST_ACCOUNT_BESTAAT]]); return; }
     state.ouderRoute = false;
 
 
     state.onboarding = true;
+    if (naarLaatsteStap && state.instruments.length && state.genres.length) { naarLaatsteStap = false; goTo(2); return; }
   }
   if (from === 1) {
 
@@ -1204,7 +1243,10 @@ function fileTypeProblem(file, allowedTypes, typeLabel) {
 
 
   if (type === 'image/heic' || type === 'image/heif') {
-    return 'Dit fotoformaat (HEIC) werkt niet. Zet op je iPhone in Instellingen → Camera → Indelingen de optie "Meest compatibel" aan, of sla de foto op als JPG.';
+
+    return /Android/i.test(navigator.userAgent)
+      ? 'Dit fotoformaat (HEIC) werkt niet. Kies een andere foto, of zet in de instellingen van je camera "HEIF" uit en maak de foto opnieuw.'
+      : 'Dit fotoformaat (HEIC) werkt niet. Kies een andere foto, of sla deze eerst op als JPG.';
   }
   return `Dit bestandsformaat werkt niet. Gebruik ${typeLabel}.`;
 }

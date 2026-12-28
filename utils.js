@@ -183,6 +183,10 @@ function toastOnderkant() {
   return Math.max(0, Math.round(window.innerHeight - rand)) + 16;
 }
 
+
+
+function toastDuur(msg) { return Math.min(12000, Math.max(3500, String(msg || '').length * 65)); }
+
 function showToast(msg, duration) {
   const el = document.getElementById('appToast');
   if (!el) { console.warn('Toast:', msg); return; }
@@ -194,7 +198,7 @@ function showToast(msg, duration) {
 
   setTimeout(() => el.style.setProperty('--toast-onder', toastOnderkant() + 'px'), 0);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('visible'), duration || 3500);
+  toastTimer = setTimeout(() => el.classList.remove('visible'), duration || toastDuur(msg));
 }
 
 
@@ -503,6 +507,9 @@ function setFieldError(el, msg) {
   if (!el) return;
   el.classList.add('field-error');
   el.setAttribute('aria-invalid', 'true');
+
+  const goed = el.closest('.field')?.querySelector('.field-uitslag.uitslag-goed');
+  if (goed) { goed.textContent = ''; goed.classList.remove('uitslag-goed'); }
 
   const anker = veldFoutAnker(el);
   let regel = anker.nextElementSibling;
@@ -2916,7 +2923,7 @@ function mediaToevoegenStart(sel, bestanden, links, invoerId, linkErbij) {
     if (!invoer) return;
 
 
-    invoer.accept = (keuze === 'foto' ? 'image' : 'video') + '/' + '*';
+    invoer.accept = MEDIA_MIME_TYPES.filter(s => s.startsWith(keuze === 'foto' ? 'image' : 'video')).join(',');
     invoer.click();
   } else if (keuze === 'link') {
     if (grensBereikt(links.length, GRENZEN.links, `Maximum van ${GRENZEN.links} links bereikt.`)) return;

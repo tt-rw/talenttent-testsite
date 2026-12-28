@@ -166,6 +166,7 @@ function applyResolvedCity(cityName, normalizedZip, statusEl) {
   statusEl.textContent = '';
   zetUitslag('postcodeStatus', '');
   ['zip', 'city'].forEach(id => clearFieldError(document.getElementById(id)));
+  bewaarEersteStap();
 }
 
 

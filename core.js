@@ -131,7 +131,7 @@ function ttInlogNakijken() {
 
 const TT_OPNIEUW_BIJ_HAPER = new Set([
   'tt_al_gemeld', 'tt_band_oproep', 'tt_band_postcode', 'tt_beeld', 'tt_check_username_available',
-  'tt_deellink_open', 'tt_gesprek_stand', 'tt_get_bands_public', 'tt_get_musicians_lijst',
+  'tt_deellink_open', 'tt_email_bezet', 'tt_gesprek_stand', 'tt_get_bands_public', 'tt_get_musicians_lijst',
   'tt_get_musicians_public', 'tt_get_my_birth_date', 'tt_inbox', 'tt_mag_bericht', 'tt_mijn_gegevens', 'tt_mijn_naam',
   'tt_mijn_oproepen', 'tt_mijn_reacties', 'tt_musicians_ages', 'tt_nieuwe_reacties',
   'tt_prikbord', 'tt_profiel_bands', 'tt_profiel_stand', 'tt_resolve_search_origin',
@@ -2569,7 +2569,7 @@ function veldInZicht(el) {
   });
   vv.addEventListener('resize', () => { if (el && Date.now() < tot) straks(300); });
 
-  document.addEventListener('touchmove', () => { el = null; clearTimeout(klok); }, { passive: true });
+  ['touchmove', 'wheel'].forEach(e => document.addEventListener(e, () => { el = null; clearTimeout(klok); }, { passive: true }));
 })();
 (function initVeldOnderKop() {
   if (!window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) return;

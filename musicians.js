@@ -1403,6 +1403,7 @@ async function saveWieBenJe() {
     fouten.push(['wbjBirthDate', TEKST_ANDERE_LEEFTIJDSGROEP]);
   }
   if (!username) { if (wbjUsernameVerplicht()) fouten.push(['wbjUsername', 'Kies een gebruikersnaam']); }
+  else if (gebruikersnaamIsVoornaam(username, 'wbjUsername')) fouten.push(['wbjUsername', TEKST_NAAM_IS_VOORNAAM]);
   else if (!wbjUsernameOk) fouten.push(['wbjUsername', 'Kies een beschikbare gebruikersnaam']);
   if (plaatsFout) {
     fouten.push(plaatsFout);

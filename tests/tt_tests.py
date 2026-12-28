@@ -15623,7 +15623,7 @@ def blok_tt543_blok3():
         check(f"{breed}px: Toevoegen in kolom 1: dezelfde plek en breedte",
               u["menuRechts"] == {"breed": 0, "links": 0, "onder": 6}, j)
         check(f"{breed}px: Foto opent de kiezer voor beelden, Video die voor video's",
-              u["kiezer"] == ["image/*", "video/*"], j)
+              u["kiezer"] == ["image/jpeg,image/png,image/gif,image/webp", "video/mp4,video/quicktime"], j)  # JPG voorop: een iPhone zet HEIC zelf om (Ronald 28-12-2026)
         check(f"{breed}px: bij 10 bestanden (TT-669) zegt de app 'Maximum van 10 bestanden bereikt.' en opent de kiezer niet",
               u["grensBeeld"] == {"kiezer": 0, "toast": "Maximum van 10 bestanden bereikt."}, j)
         check(f"{breed}px: Link opent het venster 'Link toevoegen', schermvullend, veld leeg met de cursor erin, 'Link' rechts, Toevoegen uit",
@@ -21868,6 +21868,7 @@ def blok_ronde2_zoeken():
             const gr = () => document.querySelectorAll('#gedeeldResults .results-list > .gedeeld-rij');
             u.gedeeld = { start: gr().length, melding: $('gedeeldResults').textContent.includes('Toont de eerste'),
               kop: (document.querySelector('#gedeeldResults .results-count') || {}).textContent };
+            document.dispatchEvent(new Event('touchmove')); // het lid scrolt met zijn vinger: dan houdt de app het zoekveld niet meer in beeld (TT-801)
             const g30 = gr()[29].getBoundingClientRect(); window.scrollTo(0, window.scrollY + g30.top - innerHeight + 10); await w(150);
             u.gedeeld.na = gr().length;
             toggleGedeeldRij(gedeeldResultaat[55].sleutel); await w(400);
@@ -25777,7 +25778,7 @@ def blok_tt447_haper():
     print("\nBlok 199 — TT-447: een korte haper merkt de gebruiker niet")
     core = open(os.path.join(ROOT, "core.js"), encoding="utf-8").read()
     BESLOTEN = {
-        "tt_al_gemeld", "tt_band_oproep", "tt_band_postcode", "tt_beeld", "tt_check_username_available",
+        "tt_al_gemeld", "tt_band_oproep", "tt_band_postcode", "tt_beeld", "tt_check_username_available", "tt_email_bezet",
         "tt_deellink_open", "tt_gesprek_stand", "tt_get_bands_public", "tt_get_musicians_lijst",
         "tt_get_musicians_public", "tt_get_my_birth_date", "tt_inbox", "tt_mag_bericht", "tt_mijn_gegevens", "tt_mijn_naam",
         "tt_mijn_oproepen", "tt_mijn_reacties", "tt_musicians_ages", "tt_nieuwe_reacties",
@@ -27799,6 +27800,119 @@ def blok_tt801_toetsenbord():
     check("blok 214: geen paginafouten", not fouten, "; ".join(fouten)[:300])
 
 
+def blok_tt801_verversen():
+    # Blok 216 — TT-801 (28-12-2026): verversen, terug naar de laatste stap, geen "Beschikbaar"
+    # naast een fout, en een lange melding die lang genoeg staat.
+    print("\nBlok 216 — TT-801: verversen tijdens het aanmelden, en de meldingen")
+    stub_js = open(STUB, encoding="utf-8").read() + """
+;TT_STUB.data.postcode_cache = [{ postcode: '2497', city: 'Den Haag', alternatieve_schrijfwijzen: null }];"""
+    httpd, port = serve()
+    fouten = []
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:500]
+    VELDEN = "['fname','birth_date','username','zip','city','regEmail','regPassword'].map(i => document.getElementById(i).value)"
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+
+        def nieuw():
+            ctx = browser.new_context(viewport={"width": 390, "height": 780}, is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load"); pg.wait_for_timeout(700)
+            pg.evaluate("showView('register')"); pg.wait_for_timeout(300)
+            return ctx, pg
+
+        def typ(pg, veld, tekst):
+            pg.locator("#" + veld).click(); pg.keyboard.type(tekst, delay=10); pg.wait_for_timeout(100)
+
+        def ververs(pg):
+            pg.reload(wait_until="load"); pg.wait_for_timeout(900)
+            if pg.evaluate("huidigeView") != "register":
+                pg.evaluate("showView('register')"); pg.wait_for_timeout(900)
+
+        jaar = time.localtime().tm_year
+        # 1. Verversen op het eerste scherm: alles staat er nog, het wachtwoord niet en nergens bewaard.
+        ctx, pg = nieuw()
+        typ(pg, "fname", "Kevin"); typ(pg, "birth_date", f"0101{jaar - 20}"); typ(pg, "zip", "2497"); pg.wait_for_timeout(900)
+        typ(pg, "regEmail", "kevin@voorbeeld.nl"); typ(pg, "regPassword", "proef-Aa-918273")
+        opslag = pg.evaluate("JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage))")
+        ververs(pg); s = pg.evaluate(VELDEN)
+        check("verversen op het eerste scherm: alles staat er nog, alleen het wachtwoord niet",
+              s == ["Kevin", f"01-01-{jaar - 20}", "", "2497", "Den Haag", "kevin@voorbeeld.nl", ""], j(s))
+        check("het wachtwoord staat nergens op het toestel", "proef-Aa" not in opslag, "")
+
+        # 2. Verversen op de laatste stap: wachtwoord opnieuw, en met een tik weer op de laatste stap.
+        typ(pg, "regPassword", "proef-Aa-918273"); pg.locator("#step0 .btn-primary").click(); pg.wait_for_timeout(500)
+        eerst = pg.evaluate("state.currentStep")
+        pg.evaluate("""() => { Object.assign(state, { instruments: ['Drums'], instrumentLevels: { Drums: 3 }, genres: ['Rock'], songs: [1, 2, 3].map(n => ({ title: 'N' + n, artist: 'A', level: null })) }); goTo(2); }""")
+        ververs(pg)
+        voor = pg.evaluate("[state.currentStep, state.songs.length]")
+        pg.evaluate("document.getElementById('consentCheckbox').checked = true; updateSubmitProfileState(); submitProfile()"); pg.wait_for_timeout(500)
+        fout = pg.evaluate("[state.currentStep, document.querySelector('#regPasswordField .field-msg')?.textContent || '']")
+        typ(pg, "regPassword", "proef-Aa-918273"); pg.locator("#step0 .btn-primary").click(); pg.wait_for_timeout(500)
+        na = pg.evaluate("[state.currentStep, state.songs.length, document.getElementById('consentCheckbox').checked]")
+        check("de gewone weg gaat van het eerste naar het tweede scherm", eerst == 1, j(eerst))
+        check("verversen op de laatste stap: alleen het wachtwoord opnieuw, en Verder gaat meteen terug naar de laatste stap",
+              voor == [2, 3] and fout == [0, "Vul je wachtwoord opnieuw in"] and na == [2, 3, True], j([voor, fout, na]))
+        ctx.close()
+
+        # Alles weer leeg: niets op het toestel, en Terug vraagt niets.
+        ctx, pg = nieuw()
+        typ(pg, "fname", "Ke"); pg.locator("#fname").fill(""); pg.wait_for_timeout(100)
+        s = pg.evaluate("[localStorage.getItem('tt_onboarding_v1'), aanmeldingIngevuld()]")
+        check("is alles weer leeg, dan blijft er niets op het toestel staan", s == [None, False], j(s))
+
+        # 4. Onder de 16: de voornaam als gebruikersnaam geeft bij het typen al de fout, nooit "Beschikbaar" ernaast.
+        typ(pg, "fname", "Tim"); typ(pg, "birth_date", f"0101{jaar - 14}"); pg.evaluate("ouderLeeftijdsregel()")
+        STAND = "[document.getElementById('usernameUitslag').textContent, document.querySelector('#gebruikersnaamVeld .field-msg')?.textContent || '']"
+        typ(pg, "username", "tim"); pg.wait_for_timeout(900); een = pg.evaluate(STAND)
+        pg.locator("#username").fill("TimDrumt"); pg.wait_for_timeout(900); twee = pg.evaluate(STAND)
+        pg.evaluate("showFieldErrors([['username', 'proef']])"); drie = pg.evaluate(STAND)
+        check("onder de 16: de voornaam als gebruikersnaam geeft meteen de fout, zonder Beschikbaar", een[0] == "" and "anders zijn dan je voornaam" in een[1], j(een))
+        check("een goede naam is Beschikbaar; komt er toch een fout, dan verdwijnt dat woord", twee == ["Beschikbaar", ""] and drie == ["", "proef"], j([twee, drie]))
+        ververs(pg); s = pg.evaluate("[document.getElementById('username').value, getComputedStyle(document.getElementById('gebruikersnaamVeld')).display !== 'none', document.getElementById('usernameUitslag').textContent]")
+        check("onder de 16 na verversen: de gebruikersnaam staat er nog en is opnieuw nagekeken", s == ["TimDrumt", True, "Beschikbaar"], j(s))
+
+        # Een laat antwoord op een oude naam zet geen Beschikbaar naast de nieuwe fout.
+        s = pg.evaluate("""async () => { const o = db.rpc.bind(db), v = document.getElementById('username'), w = ms => new Promise(r => setTimeout(r, ms)); let los;
+          db.rpc = (n, q) => n === 'tt_check_username_available' ? new Promise(r => { los = () => r({ data: true, error: null }); }) : o(n, q);
+          v.value = 'sam12'; const eerst = checkUsernameAvailability(); await w(50); v.value = 'sam12!'; await checkUsernameAvailability(); los(); const uit = await eerst; db.rpc = o;
+          return [uit, document.getElementById('usernameUitslag').textContent, document.querySelector('#gebruikersnaamVeld .field-msg')?.textContent || '', usernameAvailable]; }""")
+        check("een laat antwoord op een oude naam zet geen Beschikbaar naast de fout", s[0] is None and s[1] == "" and "Alleen letters" in s[2] and s[3] is False, j(s))
+        # Onder de 16, na de aanvraag bij de ouder terug op het eerste scherm: ook een wijziging overleeft verversen.
+        pg.evaluate("() => { state.ouderRoute = true; state.onboarding = false; goTo(0); }"); pg.locator("#fname").fill("Timo"); pg.wait_for_timeout(150)
+        ververs(pg); s = pg.evaluate("[document.getElementById('fname').value, state.ouderRoute, state.currentStep]")
+        check("onder de 16, na de aanvraag: een wijziging op het eerste scherm overleeft verversen", s == ["Timo", True, 0], j(s))
+
+        # Een bestaand e-mailadres op het eerste scherm (besluit Ronald 28-12-2026); een storing of een trage database houdt niemand tegen.
+        ctx.close(); ctx, pg = nieuw()
+        typ(pg, "fname", "Kevin"); typ(pg, "birth_date", f"0101{jaar - 20}"); typ(pg, "zip", "2497"); pg.wait_for_timeout(900)
+        typ(pg, "regEmail", "kevin@voorbeeld.nl"); typ(pg, "regPassword", "proef-Aa-918273")
+        MAIL = "[state.currentStep, document.querySelector('#regEmail').closest('.field').querySelector('.field-msg')?.textContent || '', window.VRAGEN]"
+        pg.evaluate("""() => { const o = db.rpc.bind(db); window.VRAGEN = 0; window.ANTWOORD = async () => ({ data: true, error: null });
+          db.rpc = (n, q) => { if (n !== 'tt_email_bezet') return o(n, q); VRAGEN++; return ANTWOORD(q); }; }""")
+        pg.locator("#step0 .btn-primary").click(); pg.wait_for_timeout(500); een = pg.evaluate(MAIL)
+        check("een bestaand e-mailadres: de melding staat meteen op het eerste scherm, bij het veld", een[0] == 0 and een[1].startswith("Je hebt al een account met dit e-mailadres") and een[2] == 1, j(een))
+        twee = []
+        for wat in ("async () => ({ data: false, error: null })", "async () => ({ data: null, error: { message: 'proef' } })", "() => new Promise(() => {})"):
+            pg.evaluate(f"() => {{ goTo(0); document.getElementById('regPassword').value = 'proef-Aa-918273'; window.ANTWOORD = {wat}; }}")
+            pg.locator("#step0 .btn-primary").click(); pg.wait_for_timeout(4600 if "Promise" in wat else 500); twee.append(pg.evaluate("state.currentStep"))
+        check("een vrij e-mailadres, een storing en een trage database: gewoon door naar het tweede scherm", twee == [1, 1, 1], j(twee))
+
+        # HEIC: de app vraagt precies de soorten die mogen, JPG voorop; dan zet een iPhone de foto zelf om.
+        s = pg.evaluate("['mhAvatarInput', 'bmFotoInput', 'fotoVraagInvoer'].map(i => document.getElementById(i).accept)")
+        check("elke profielfoto en bandfoto vraagt om JPG, PNG en WEBP, niet om elke foto (HEIC, Ronald 28-12-2026)", s == ["image/jpeg,image/png,image/webp"] * 3, j(s))
+
+        # 5. De duur van een korte melding volgt de lengte.
+        s = pg.evaluate("[toastDuur('Wijzigingen opgeslagen.'), toastDuur(fileTypeProblem({ type: 'image/heic' }, AVATAR_MIME_TYPES, AVATAR_TYPE_LABEL)), toastDuur('x'.repeat(900))]")
+        check("een korte melding staat 3,5 seconde, de uitleg bij een HEIC-foto minstens 5, nooit meer dan 12", s[0] == 3500 and 5000 <= s[1] <= 12000 and s[2] == 12000, j(s))
+        ctx.close()
+        browser.close()
+    httpd.shutdown()
+    check("geen JS-fout in blok 216", not fouten, "; ".join(fouten)[:300])
+
+
 def blok_tt801_controleur():
     # Blok 215 — TT-801 (28-12-2026): wat een aparte controleur vond toen hij het aanmelden als nieuw lid
     # doorliep en de vaste testset niet zag.
@@ -28012,6 +28126,7 @@ BLOKKEN = [
     blok_tt801_aanmelden,
     blok_tt801_toetsenbord,
     blok_tt801_controleur,
+    blok_tt801_verversen,
 ]
 
 
