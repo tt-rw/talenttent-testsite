@@ -165,6 +165,7 @@ function applyResolvedCity(cityName, normalizedZip, statusEl) {
 
   statusEl.textContent = '';
   zetUitslag('postcodeStatus', '');
+  ['zip', 'city'].forEach(id => clearFieldError(document.getElementById(id)));
 }
 
 
@@ -192,6 +193,8 @@ function applyResolvedBandCity(cityName, statusEl) {
   bandPostcodeResolved = true;
   statusEl.textContent = '';
   zetUitslag(BAND_POSTCODE_VELDEN[bandPostcodeDoel].status, '');
+  const velden = BAND_POSTCODE_VELDEN[bandPostcodeDoel];
+  [velden.zip, velden.city].forEach(id => clearFieldError(document.getElementById(id)));
 }
 
 function onBandPostcodeInput(value, doel) {
@@ -497,6 +500,10 @@ function onCitySearchInput(value, listId) {
   const ac = document.getElementById(listId);
   const q = (value || '').trim();
   clearTimeout(citySearchTimeout);
+
+
+  const status = q && ac.closest('.postcode-plaats')?.querySelector('.field-status');
+  if (status) status.textContent = '';
   const seq = ++citySearchSeq;
   const leeg = () => { ac.classList.remove('open'); ac.innerHTML = ''; };
 

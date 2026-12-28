@@ -269,30 +269,6 @@ async function checkUsernameAvailability(statusElId, inputElId, excludeId) {
 
 
 
-const naamLetters = fname => (fname || '').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
-
-
-function isGemaakteGebruikersnaam(username, fname) {
-  const m = /^(.+)\d{4}$/.exec(username || '');
-  return !!m && (m[1] === 'Muzikant' || m[1] === naamLetters(fname));
-}
-
-async function vrijeGebruikersnaam(fname) {
-  const letters = naamLetters(fname);
-  for (let poging = 0; poging < 8; poging++) {
-    const basis = letters && poging < 4 ? letters : 'Muzikant';
-    const naam = basis + String(Math.floor(1000 + Math.random() * 9000));
-    if (isReservedUsername(naam) || !naamPastInProfielkop(naam)) continue;
-    const { data, error } = await db.rpc('tt_check_username_available', { uname: naam, exclude_id: null });
-    if (error) throw error;
-    if (data) return naam;
-  }
-  throw new Error('geen vrije gebruikersnaam gevonden');
-}
-
-
-
-
 function wisUsernameUitslag(statusId, inputId) {
   zetUitslag(statusId, '');
   const inp = document.getElementById(inputId);
@@ -337,9 +313,11 @@ async function checkUsernameGate() {
 
 
 
-  const { data, error } = await db.from('musicians').select('username').eq('id', mid).single();
+  const { data, error } = await db.from('musicians').select('username, naam_tonen').eq('id', mid).single();
   if (error || !data) return false;
-  if (data.username) return false;
+
+
+  if (data.username || data.naam_tonen !== 'gebruikersnaam') return false;
 
 
 

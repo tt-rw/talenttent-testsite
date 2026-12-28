@@ -406,7 +406,7 @@ async function persistEditedProfile(mid) {
   if (!mid) return;
   const { error: uErr } = rijenGeraakt(await db.from('musicians').update({
     fname:            state.fname,
-    username:         state.username,
+    username:         state.username || undefined,
     birth_date:       toISODate(state.birth_date),
     city:             state.city,
     zip:              state.zip || null,
@@ -465,17 +465,33 @@ async function profielWachtOpBevestiging(mid) {
 
 
 
+
+const MAIL_MISLUKT_KEY = 'tt_mail_mislukt';
+let mailMisluktVan = null;
+function bevestigMailMislukt() {
+  try { return mailMisluktVan === gebruikerId() || localStorage.getItem(MAIL_MISLUKT_KEY) === gebruikerId(); }
+  catch (e) { return mailMisluktVan === gebruikerId(); }
+}
+function zetMailMislukt(ja) {
+  mailMisluktVan = ja ? gebruikerId() : null;
+  try { if (ja) localStorage.setItem(MAIL_MISLUKT_KEY, gebruikerId()); else localStorage.removeItem(MAIL_MISLUKT_KEY); } catch (e) { }
+}
+
 async function bevestigingStarten() {
 
 
   pendingMessageRecipient = null;
+  zetMailMislukt(false);
   try { await bevestigApi('start'); }
   catch (e) {
     logCaught('bevestigingStarten', e);
-    showToast('De mail kon niet worden verstuurd. Tik op "Mail opnieuw sturen".');
+    zetMailMislukt(true);
   }
-  hideSaving();
   showView('myprofile');
+
+  const tot = Date.now() + 4000;
+  while (Date.now() < tot && !document.getElementById('fotoVraagModal').classList.contains('visible')) await new Promise(r => setTimeout(r, 50));
+  hideSaving();
 }
 
 
@@ -510,7 +526,7 @@ async function renderEmailBevestigBanner() {
     <div class="melding melding-met-sluit">
       <button type="button" class="modal-close" onclick="bevestigMeldingSluiten()" aria-label="Sluiten"><svg viewBox="-0.75 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       <p class="melding-kop">Nog één stap: bevestig je e‑mailadres</p>
-      <p class="melding-tekst">We hebben een mail gestuurd naar <strong id="bevestigEmailadres">${escHtml(currentUser.email || '')}</strong>. Tik op de knop in die mail. Daarna staat je profiel online en kun je berichten sturen.</p>
+      <p class="melding-tekst">${bevestigMailMislukt() ? 'De mail kon niet worden verstuurd naar' : 'We hebben een mail gestuurd naar'} <strong id="bevestigEmailadres">${escHtml(currentUser.email || '')}</strong>. ${bevestigMailMislukt() ? 'Tik op Mail opnieuw sturen, en dan' : 'Tik'} op de knop in die mail. Daarna staat je profiel online en kun je berichten sturen.</p>
       <div id="bevestigKnoppen">
         <div class="knoppen-stapel">
           <button class="btn btn-ghost" id="bevestigOpnieuwBtn" onclick="bevestigMailOpnieuw()">Mail opnieuw sturen</button>
@@ -559,6 +575,13 @@ async function bevestigPeilen() {
   if (error) { logCaught('bevestigPeilen', error); return; }
   if (!data || data.wacht_op_bevestiging) return;
   bevestigPeilStoppen();
+
+  if (document.getElementById('fotoVraagModal').classList.contains('visible')) {
+    el.innerHTML = '';
+    showToast('Je e-mailadres is bevestigd. Je profiel staat online.', 6000);
+    loadMyProfile({ behoud: true });
+    return;
+  }
   el.dataset.bevestigd = '1';
   el.innerHTML = `
     <div class="melding" role="status">
@@ -599,6 +622,7 @@ function bevestigUitkomstTonen(uit) {
     return;
   }
   if (uit.email && currentUser) currentUser.email = uit.email;
+  if (bevestigMailMislukt()) { zetMailMislukt(false); renderEmailBevestigBanner(); }
   showToast(`Mail gestuurd naar ${uit.email || 'je e-mailadres'}.`);
 }
 
@@ -719,13 +743,12 @@ async function submitProfile() {
 
   try {
     let userId = currentUser?.id || null;
+    let bestondAl = false;
     if (!userId) {
       userId = await accountAanmaken();
+      bestondAl = accountBestondAl;
       if (!userId) return;
     }
-
-
-    if (!state.username) state.username = await vrijeGebruikersnaam(state.fname);
 
 
 
@@ -734,12 +757,32 @@ async function submitProfile() {
     const { data: bestaand, error: bestaatFout } = await db.from('musicians').select('id').eq('user_id', userId).single();
     if (bestaatFout && bestaatFout.code !== 'PGRST116') throw bestaatFout;
     let mid = bestaand?.id || null;
+
+
+
+
+    if (mid && bestondAl) {
+      const { data: af, error: afFout } = await db.from('musician_instruments').select('instrument').eq('musician_id', mid).limit(1);
+      if (afFout) throw afFout;
+      if (af && af.length) {
+        myMusicianId = mid;
+        state.savedId = mid;
+        hasOwnProfile = true;
+        clearOnboardingProgress();
+        state.onboarding = false;
+        state.ouderRoute = false;
+        hideSaving();
+        showView('myprofile');
+        showToast('Je had al een profiel met dit e-mailadres. Je bent nu ingelogd.', 6000);
+        return;
+      }
+    }
     if (!mid) {
       const { data: musician, error: mErr } = await db
         .from('musicians')
         .insert({
           fname:            state.fname,
-          username:         state.username,
+          username:         state.username || null,
           birth_date:       toISODate(state.birth_date),
           city:             state.city,
           zip:              state.zip || null,
@@ -777,6 +820,8 @@ async function submitProfile() {
 
 
 
+let accountBestondAl = false;
+
 async function accountAanmaken() {
   const { data: authData, error: authErr } = await db.auth.signUp({
     email:    state.regEmail,
@@ -789,7 +834,7 @@ async function accountAanmaken() {
 
 
 
-  const alAccount = !!authErr && /already registered|already exists/i.test(authErr.message || '');
+  const alAccount = accountBestondAl = !!authErr && /already registered|already exists/i.test(authErr.message || '');
   if (authErr && !alAccount) throw authErr;
 
 
@@ -933,6 +978,9 @@ async function nextStep(from) {
 
     if (!currentUser) {
       state.regEmail    = document.getElementById('regEmail').value.trim();
+
+
+      if (metGebruikersnaam) document.getElementById('regPassword').value = '';
       state.regPassword = document.getElementById('regPassword').value;
     }
 
@@ -1382,6 +1430,7 @@ function uploadMediaFile(file, userId) {
 
 
 
+
 const FOTO_VRAAG_KEY = 'tt_foto_vraag';
 
 function fotoVraagKlaarzetten(userId) {
@@ -1409,7 +1458,6 @@ function afKeerZetten(wie, n) {
 }
 
 
-
 async function naAanmeldenTonen(m) {
   const wie = gebruikerId();
   if (!wie) return;
@@ -1421,14 +1469,16 @@ async function naAanmeldenTonen(m) {
   const [{ data, error }, naam] = await Promise.all([
     db.from('musicians').select('wacht_op_bevestiging').eq('id', m.id).maybeSingle(), db.rpc('tt_mijn_naam')]);
   if (error || naam.error) { logCaught('naAanmeldenTonen', error || naam.error); return; }
-  if (!data || data.wacht_op_bevestiging) return;
   if (gebruikerId() !== wie) return;
+
+
+  if (!data || (data.wacht_op_bevestiging && !lijst)) return;
   const eigen = (Array.isArray(naam.data) ? naam.data[0] : naam.data) || {};
   if (lijst) {
     if (huidigeView !== 'myprofile') return;
     try { localStorage.removeItem(FOTO_VRAAG_KEY); } catch (e) { }
     afMeldingVan = wie; afMeldingAan = false;
-    fotoVraagTonen(m, eigen);
+    fotoVraagTonen(m, eigen, data.wacht_op_bevestiging);
     return;
   }
   const rijen = profielAfRijen(m, eigen);
@@ -1450,7 +1500,7 @@ function profielAfRijen(m, naam) {
   return [
     { tegel: 'mediahoek', wat: media.length ? [!m.avatar_url && 'profielfoto'] : ["foto's", "video's", 'banner'] },
     { tegel: 'wieBenJe', wat: [volwassen && !(naam.lname || '').trim() && 'achternaam',
-      volwassen && isGemaakteGebruikersnaam(m.username, naam.fname) && 'gebruikersnaam',
+      volwassen && !m.username && 'gebruikersnaam',
       !(m.bio || '').trim() && 'bio'] },
     { tegel: 'jeSetlist', wat: [(m.musician_songs || []).length <= 3 && 'meer nummers toevoegen'] },
   ].map(r => ({ tegel: r.tegel, wat: r.wat.filter(Boolean) })).filter(r => r.wat.length);
@@ -1503,13 +1553,16 @@ function afPunten(m, naam) {
   ].filter(Boolean);
 }
 
-function fotoVraagTonen(m, naam) {
+function fotoVraagTonen(m, naam, wacht) {
   const punten = afPunten(m, naam);
   if (m.avatar_url && !punten.length) { fotoVraagSluiten(); return; }
   afLijstVan = gebruikerId();
   document.getElementById('fotoVraagRijen').innerHTML = punten.map(p =>
-    `<button type="button" class="af-rij" onclick="afPuntOpenen('${p.tegel}', '${p.veld || ''}')"><span>${p.tekst}</span><span class="af-doe">Toevoegen</span></button>`).join('');
+    `<button type="button" class="af-rij" onclick="afPuntOpenen('${p.tegel}', '${p.veld || ''}')"><span>${p.tekst}</span><span class="af-doe">Toevoegen<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M12 7v10M7 12h10"/></svg></span></button>`).join('');
   document.getElementById('fotoVraagKop').textContent = `${(naam.fname || '').trim() || displayNameOf(m)}, je bent er bijna`;
+  const mail = document.getElementById('fotoVraagMail');
+  mail.hidden = !wacht;
+  mail.textContent = bevestigMailMislukt() ? 'Onze mail is nog niet verstuurd. Probeer het opnieuw op Mijn profiel.' : 'Klik ook op de knop in onze mail. Dan staat je profiel online.';
 
   const vak = document.getElementById('fotoVraagHoes');
   document.getElementById('fotoVraagModal').classList.add('visible');

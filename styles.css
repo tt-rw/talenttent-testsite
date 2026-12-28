@@ -1012,6 +1012,23 @@
 
 
 
+
+
+  input:not([type="checkbox"]):not([type="radio"]):-webkit-autofill {
+    -webkit-text-fill-color: var(--text);
+    caret-color: var(--text);
+    box-shadow: inset 0 0 0 100px var(--field-bg);
+    transition: none;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):-webkit-autofill:focus {
+    box-shadow: 0 0 0 1px var(--accent), inset 0 0 0 100px var(--field-bg);
+  }
+  input.field-error:not([type="checkbox"]):not([type="radio"]):-webkit-autofill:focus {
+    box-shadow: 0 0 0 1px var(--danger), inset 0 0 0 100px var(--field-bg);
+  }
+
+
+
   .field-msg,
   .field > .field-msg {
     display: flex;
@@ -1888,10 +1905,15 @@
   .foto-vraag-knop { width: 100%; }
 
   .foto-vraag .panel-sub { margin-bottom: 24px; }
+  .foto-vraag .foto-vraag-mail { margin: 8px 0 16px; }
   .af-lijst { margin: 16px 0 24px; }
   .af-lijst .af-rij { min-height: 52px; margin-bottom: 0; }
   .af-lijst:empty { margin: 24px 0 0; }
-  .af-doe { font-size: var(--fs-sm); line-height: var(--regel-12); font-weight: 700; color: var(--accent); }
+  .af-doe { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--accent); }
+  .panel-sub.setlist-zin { font-weight: 700; color: var(--text); }
+
+  .af-doe circle { fill: var(--merk); }
+  .af-doe path { stroke: var(--merk-tekst); }
 
   .avatar-info { flex: 1; }
   .avatar-info strong { font-size: 12px; line-height: var(--regel-12); display: block; margin-bottom: 8px; }

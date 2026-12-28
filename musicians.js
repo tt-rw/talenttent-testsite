@@ -891,7 +891,7 @@ function tegelRegelHTML(id, m) {
   }
   if (id === 'jeSetlist') {
     const n = lijst(m.musician_songs).length;
-    return n ? escHtml(deel(n, 'nummer', 'nummers')) : leeg('kies drie nummers');
+    return n ? escHtml(deel(n, 'nummer', 'nummers')) : leeg('voeg je nummers toe');
   }
   if (id === 'mediahoek') {
     const media = lijst(m.musician_media), tel = (t) => media.filter(x => x.media_type === t).length;
@@ -1243,7 +1243,19 @@ function wbjLeeftijd() {
 
 const WBJ_NAAM = { blok: 'wbjNaamKeuze', control: 'wbjNaamTonenControl', voorbeeld: 'wbjNaamVoorbeeld',
   fname: 'wbjFname', lname: 'wbjLname', username: 'wbjUsername', geboorte: 'wbjBirthDate' };
-function wbjNaamKeuzeBijwerken() { naamKeuzeBijwerken(WBJ_NAAM, wbjNaamTonen); }
+
+
+
+
+let wbjHadUsername = false;
+function wbjUsernameVerplicht() {
+  const leeftijd = wbjLeeftijd();
+  return wbjHadUsername || wbjNaamTonen === 'gebruikersnaam' || (leeftijd !== null && leeftijd < 16);
+}
+function wbjNaamKeuzeBijwerken() {
+  naamKeuzeBijwerken(WBJ_NAAM, wbjNaamTonen);
+  document.getElementById('wbjUsernameReq').hidden = !wbjUsernameVerplicht();
+}
 
 function zetWbjNaamTonen(waarde) {
   wbjNaamTonen = waarde === 'gebruikersnaam' ? 'gebruikersnaam' : 'echt';
@@ -1275,6 +1287,7 @@ async function openWieBenJe() {
   document.getElementById('wbjFname').value = eigenNaam.fname || '';
   document.getElementById('wbjLname').value = eigenNaam.lname || '';
   document.getElementById('wbjUsername').value = data.username || '';
+  wbjHadUsername = !!data.username;
   document.getElementById('wbjBirthDate').value = fromISODate(myBirthDate);
   wbjGeboorteBijOpenen = fromISODate(myBirthDate);
   document.getElementById('wbjZip').value = data.zip || '';
@@ -1319,6 +1332,7 @@ function onWbjPostcodeInput(rawValue) {
       if (wbjPostcodeManualMode) wbjRelockCity();
       document.getElementById('wbjCity').value = outcome.city;
       zetUitslag('wbjPostcodeStatus', '');
+      ['wbjZip', 'wbjCity'].forEach(id => clearFieldError(document.getElementById(id)));
     } else if (outcome.reason === 'notfound') {
       wbjEnableManualCity();
     } else {
@@ -1388,7 +1402,7 @@ async function saveWieBenJe() {
       leeftijdsgroep(calcAge(birthDateStr)) !== leeftijdsgroep(calcAge(wbjGeboorteBijOpenen))) {
     fouten.push(['wbjBirthDate', TEKST_ANDERE_LEEFTIJDSGROEP]);
   }
-  if (!username) fouten.push(['wbjUsername', 'Kies een gebruikersnaam']);
+  if (!username) { if (wbjUsernameVerplicht()) fouten.push(['wbjUsername', 'Kies een gebruikersnaam']); }
   else if (!wbjUsernameOk) fouten.push(['wbjUsername', 'Kies een beschikbare gebruikersnaam']);
   if (plaatsFout) {
     fouten.push(plaatsFout);
@@ -1404,7 +1418,7 @@ async function saveWieBenJe() {
   const payload = {
     fname,
     lname: document.getElementById('wbjLname').value.trim() || null,
-    username,
+    username: username || null,
     birth_date: toISODate(birthDateStr),
     zip,
     city,
@@ -1422,6 +1436,7 @@ async function saveWieBenJe() {
     return;
   }
   wbjGeboorteBijOpenen = birthDateStr;
+  wbjHadUsername = !!username;
   wbjSnapshot = wbjFieldSnapshot();
   showToast('Wijzigingen opgeslagen.');
   terugNaOpslaan('wieBenJe', { weergavenaam: opProfiel, username, city });

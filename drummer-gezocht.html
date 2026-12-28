@@ -187,7 +187,7 @@
 <link rel="preload" href="tt-woordmerk.woff2" as="font" type="font/woff2" crossorigin>
 
 <link rel="preload" href="inter-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=20261228a">
+<link rel="stylesheet" href="styles.css?v=20261228d">
 </head>
 <body class="landing-op-foto">
 
@@ -645,7 +645,7 @@
     <div class="panel-title scherm-titel">Je setlist</div>
 
 
-    <div class="panel-sub">Kies drie nummers en ontdek andere muzikanten.</div>
+    <div class="panel-sub setlist-zin">Voeg hier de nummers toe die je speelt (min. 3).</div>
 
 
 
@@ -848,7 +848,7 @@
 
     <div class="field-group">
       <div class="field">
-        <div class="label-rij"><label>Gebruikersnaam <span class="req">*</span></label><span id="wbjUsernameUitslag" class="field-uitslag" aria-live="polite"></span></div>
+        <div class="label-rij"><label>Gebruikersnaam <span class="req" id="wbjUsernameReq">*</span></label><span id="wbjUsernameUitslag" class="field-uitslag" aria-live="polite"></span></div>
         <input type="text" id="wbjUsername" placeholder="Bijv. RockDrummer92" maxlength="20" autocomplete="off" oninput="onWbjUsernameInput()">
       </div>
     </div>
@@ -939,7 +939,6 @@
 
   <div id="jeSetlistScreen" style="display:none;">
     <div class="panel-title scherm-titel">Je setlist</div>
-
 
 
 
@@ -2191,6 +2190,7 @@
     <div class="af-hoes" id="fotoVraagHoes"></div>
     <div class="af-lijst" id="fotoVraagRijen"></div>
     <input type="file" accept="image/*" class="avatar-upload-input" id="fotoVraagInvoer" autocomplete="off" onchange="fotoVraagKies(this.files[0]); this.value=''">
+    <p class="panel-sub foto-vraag-mail" id="fotoVraagMail" hidden>Klik ook op de knop in onze mail. Dan staat je profiel online.</p>
     <button type="button" class="btn btn-ghost foto-vraag-knop" onclick="fotoVraagSluiten()">Naar mijn profiel</button>
   </div>
 </div>
@@ -2522,14 +2522,14 @@
 
 <link rel="preload" href="supabase.js?v=2.118.0" as="script">
 <link rel="preload" href="core.js?v=20261228b" as="script">
-<link rel="preload" href="utils.js?v=20261228a" as="script">
+<link rel="preload" href="utils.js?v=20261228d" as="script">
 <link rel="preload" href="veiligheid.js?v=20261227a" as="script">
-<link rel="preload" href="auth.js?v=20261228a" as="script">
-<link rel="preload" href="postcode.js?v=20261228a" as="script">
-<link rel="preload" href="wizard.js?v=20261228a" as="script">
+<link rel="preload" href="auth.js?v=20261228d" as="script">
+<link rel="preload" href="postcode.js?v=20261228d" as="script">
+<link rel="preload" href="wizard.js?v=20261228d" as="script">
 <link rel="preload" href="ouder.js?v=20261228a" as="script">
 <link rel="preload" href="search.js?v=20261225a" as="script">
-<link rel="preload" href="musicians.js?v=20261228a" as="script">
+<link rel="preload" href="musicians.js?v=20261228d" as="script">
 <link rel="preload" href="bands.js?v=20261228a" as="script">
 <link rel="preload" href="messages.js?v=20261227a" as="script">
 <link rel="preload" href="push.js?v=20261227a" as="script">
@@ -2548,14 +2548,14 @@
   window.ttBackendMissing = (typeof supabase === 'undefined' || typeof supabase.createClient !== 'function');
 </script>
 <script src="core.js?v=20261228b"></script>
-<script src="utils.js?v=20261228a"></script>
+<script src="utils.js?v=20261228d"></script>
 <script src="veiligheid.js?v=20261227a"></script>
-<script src="auth.js?v=20261228a"></script>
-<script src="postcode.js?v=20261228a"></script>
-<script src="wizard.js?v=20261228a"></script>
+<script src="auth.js?v=20261228d"></script>
+<script src="postcode.js?v=20261228d"></script>
+<script src="wizard.js?v=20261228d"></script>
 <script src="ouder.js?v=20261228a"></script>
 <script src="search.js?v=20261225a"></script>
-<script src="musicians.js?v=20261228a"></script>
+<script src="musicians.js?v=20261228d"></script>
 <script src="bands.js?v=20261228a"></script>
 <script src="messages.js?v=20261227a"></script>
 <script src="push.js?v=20261227a"></script>

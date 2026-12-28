@@ -1780,7 +1780,9 @@ function nummersTekortFouten(lijst = state.songs, veld = 'artistSearch') {
 function setlistTellerTekst(n) {
   const nog = NUMMERS_MIN - n;
   if (nog > 0) return nog === 1 ? 'Voeg nog 1 nummer toe' : `Voeg nog ${nog} nummers toe`;
-  return `${n} nummers`;
+
+
+  return n < 10 ? `${n} nummers. Speel je er meer?` : `${n} nummers`;
 }
 
 
