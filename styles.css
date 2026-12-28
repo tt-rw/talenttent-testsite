@@ -871,6 +871,10 @@
 
 
 
+  :is(.panel-sub, .voorkeur-intro):has(+ :is(.field, .field-group), + div:empty + .field-group) { margin-bottom: 24px; }
+
+
+
 
 
   .field-group {
@@ -1909,7 +1913,7 @@
   .af-lijst { margin: 16px 0 24px; }
   .af-lijst .af-rij { min-height: 52px; margin-bottom: 0; }
   .af-lijst:empty { margin: 24px 0 0; }
-  .af-doe { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--accent); }
+  .af-doe { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--text); }
   .panel-sub.setlist-zin { font-weight: 700; color: var(--text); }
 
   .af-doe circle { fill: var(--merk); }

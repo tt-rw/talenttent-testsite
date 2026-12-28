@@ -10662,6 +10662,7 @@ window.TT_STUB.fnAntwoord = {};
           showView('register'); await w(60);
           state.songs = []; goTo(2); renderSongs(); await w(60);
           u.sub = document.querySelector('#step2 .panel-sub').textContent.trim();
+          u.subMaat = [document.querySelector('#step1 .hoofdstuk-kop') ? 1 : 0, getComputedStyle(document.querySelector('#step2 .panel-sub')).fontWeight, ...[...document.querySelectorAll('p, div')].filter(e => { let v = e.nextElementSibling; while (v?.matches('div:empty')) v = v.nextElementSibling; return v?.matches('.field, .field-group'); }).filter(e => (e.textContent.trim().length > 20 || e.matches('.voorkeur-intro, .panel-sub')) && !e.querySelector('input, button, div, p, label') && !e.matches('.field, .field-group') && !e.previousElementSibling?.matches('.hoofdstuk-kop')).map(e => (e.closest('[id]') || e).id + ':' + getComputedStyle(e).marginBottom)].join(' ');
           u.kop = document.querySelector('#step2 .panel-title').textContent.trim();
           u.ster = !!document.querySelector('#step2 label .req');
           u.kopLeeg = $('songsKop').hidden && $('songsKop').getBoundingClientRect().height === 0;
@@ -10763,6 +10764,7 @@ window.TT_STUB.fnAntwoord = {};
         }""")
         check("stap Nummers: kop \"Je setlist\", regel \"Voeg hier de nummers toe die je speelt (min. 3).\" (Ronald 28-12-2026), rood sterretje",
               d93["kop"] == "Je setlist" and d93["sub"] == "Voeg hier de nummers toe die je speelt (min. 3)." and d93["ster"], json.dumps(d93))
+        check("een zin direct boven een veld staat er 24 boven, op elk scherm; bij Je setlist vet (Ronald 28-12-2026)", d93["subMaat"].startswith("1 700 ") and d93["subMaat"].count(":24px") == len(d93["subMaat"].split()) - 2 >= 6, str(d93.get("subMaat")))
         check("zonder nummers: geen kop boven de lijst", d93["kopLeeg"], json.dumps(d93))
         check("nul nummers: Profiel aanmaken blijft op de stap, fout \"Voeg nog 3 nummers toe\" bij het zoekveld",
               d93["nul"]["stap"] == 2 and d93["nul"]["rood"] and d93["nul"]["tekst"] == "Voeg nog 3 nummers toe" and d93["nul"]["aria"] == "true", json.dumps(d93))
@@ -23353,8 +23355,8 @@ S.data.prikbord_zoek = [];
         check(f"{n}: venster Reageren: kop Reageren, \"Oproep: <titel>\", witregel, \"<naam> ziet je profiel en jullie gezamenlijke nummers.\", geen voorbeeld (sessie 216)",
               v.get("kop") == "Reageren" and v.get("regels") == ["Oproep: Nachtploeg zoekt een drummer", "Nachtploeg ziet je profiel en jullie gezamenlijke nummers."]
               and v.get("voorbeeld") is False, j(v))
-        check(f"{n}: venster Reageren: 16 onder de kop van de app, witregel 16, 16 tot de inhoud en tot het veld (TT-410a, zoals Contact), de titel op één regel, 12px (huisstijl §2.5)",
-              v.get("onderKop") == 16 and v.get("witregel") == 16 and v.get("totVolgende") == 16 and v.get("totVeld") == 16
+        check(f"{n}: venster Reageren: 16 onder de kop van de app, witregel 16, 16 tot een melding (TT-410a), 24 tot het veld (Ronald 28-12-2026, zoals Contact), de titel op één regel, 12px (huisstijl §2.5)",
+              v.get("onderKop") == 16 and v.get("witregel") == 16 and v.get("totVolgende") == 16 and v.get("totVeld") == 24
               and v.get("eenRegel") == round(v.get("regelHoogte") or 0) and v.get("maat") == "12px", j(v))
         check(f"{n}: zonder gezamenlijke nummers: \"<naam> ziet je profiel.\"", v.get("zonder") == "jesse_drums ziet je profiel.", j(v))
         check(f"{n}: na Versturen \"Reactie verstuurd. Het antwoord vind je in Berichten.\" (sessie 215: \"ad 3. ja\")",
@@ -27612,7 +27614,7 @@ Object.assign(window.TT_STUB.data.musicians[0], { id: 'm1', user_id: 'u1', fname
                   s["scherm"] and s["kop"] == "Maak je profiel af" and s["punten"] == PUNTEN and s["melding"] == "", json.dumps(s))
             m = pg.evaluate("""() => { const R = e => e.getBoundingClientRect(), $ = id => document.getElementById(id), b = document.querySelector('#fotoVraagModal .modal-box');
               const rijen = [...document.querySelectorAll('#fotoVraagRijen .af-rij')], hoes = document.querySelector('#fotoVraagHoes .hoes'), knop = b.querySelector('.foto-vraag-knop'), sub = b.querySelector('.panel-sub');
-              return { tekst: [$('fotoVraagKop').textContent, sub.textContent, b.querySelector('.hoes-foto-knop').textContent, knop.textContent], doe: [...new Set(rijen.map(r => r.lastElementChild.textContent))], plus: [...new Set(rijen.map(r => { const s = r.querySelector('svg'), q = R(s); return [Math.round(q.width), Math.round(R(r).right - q.right), getComputedStyle(s.firstElementChild).fill, ['fontSize', 'lineHeight'].every(k => getComputedStyle(r.firstElementChild)[k] === getComputedStyle(r.querySelector('.af-doe'))[k]) && getComputedStyle(r.querySelector('.af-doe')).fontWeight === '700'].join(' '); }))],
+              return { tekst: [$('fotoVraagKop').textContent, sub.textContent, b.querySelector('.hoes-foto-knop').textContent, knop.textContent], doe: [...new Set(rijen.map(r => r.lastElementChild.textContent))], plus: [...new Set(rijen.map(r => { const s = r.querySelector('svg'), q = R(s); return [Math.round(q.width), Math.round(R(r).right - q.right), getComputedStyle(s.firstElementChild).fill, ['fontSize', 'lineHeight'].every(k => getComputedStyle(r.firstElementChild)[k] === getComputedStyle(r.querySelector('.af-doe'))[k]) && getComputedStyle(r.querySelector('.af-doe')).fontWeight === '700' && getComputedStyle(r.querySelector('.af-doe')).color === getComputedStyle(r.firstElementChild).color].join(' '); }))],
                 boven: Math.round(R($('fotoVraagKop')).top - 68), hoes: [Math.round(R(hoes).left), Math.round(innerWidth - R(hoes).right), Math.round(R(hoes).height), Math.round(R(hoes).top - R(sub).bottom)],
                 rij: [...new Set(rijen.map(r => Math.round(R(r).height)))], rijBoven: Math.round(R(rijen[0]).top - R(hoes).bottom), knopBoven: Math.round(R(knop).top - R(rijen[rijen.length - 1]).bottom),
                 eenRegel: rijen.every(r => Math.round(R(r.firstElementChild).height) <= 20), breed: document.documentElement.scrollWidth <= innerWidth,
@@ -27875,7 +27877,7 @@ def blok_tt801_controleur():
         ctx.close()
         ctx, pg = nieuw()
         pg.evaluate(KLAAR, False); s = pg.evaluate(MAIL)
-        check("lukt de mail niet, dan zegt de app dat, en nergens dat hij verstuurd is", s[0] and "nog niet verstuurd" in s[1] and "kon niet worden verstuurd" in s[2] and "We hebben een mail gestuurd" not in s[2] and s[3] == "", j(s))
+        check("lukt de mail niet, dan zwijgt het scherm erover en zegt Mijn profiel het, met de knop (Ronald 28-12-2026)", s[0] and s[1] == "" and "Mail opnieuw sturen" in s[2] and "kon niet worden verstuurd" in s[2] and "We hebben een mail gestuurd" not in s[2] and s[3] == "", j(s))
         check("ook na sluiten en heropenen weet de app dat de mail niet verstuurd is", pg.evaluate("mailMisluktVan = null, bevestigMailMislukt()"), "")
         ctx.close()
         # Ronald 28-12-2026: "waarom maakt de app een gebruikersnaam als het niet verplicht is? haal dat weg."

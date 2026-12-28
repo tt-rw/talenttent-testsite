@@ -1561,8 +1561,9 @@ function fotoVraagTonen(m, naam, wacht) {
     `<button type="button" class="af-rij" onclick="afPuntOpenen('${p.tegel}', '${p.veld || ''}')"><span>${p.tekst}</span><span class="af-doe">Toevoegen<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M12 7v10M7 12h10"/></svg></span></button>`).join('');
   document.getElementById('fotoVraagKop').textContent = `${(naam.fname || '').trim() || displayNameOf(m)}, je bent er bijna`;
   const mail = document.getElementById('fotoVraagMail');
-  mail.hidden = !wacht;
-  mail.textContent = bevestigMailMislukt() ? 'Onze mail is nog niet verstuurd. Probeer het opnieuw op Mijn profiel.' : 'Klik ook op de knop in onze mail. Dan staat je profiel online.';
+
+
+  mail.hidden = !wacht || bevestigMailMislukt();
 
   const vak = document.getElementById('fotoVraagHoes');
   document.getElementById('fotoVraagModal').classList.add('visible');
