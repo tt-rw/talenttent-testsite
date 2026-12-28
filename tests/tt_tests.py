@@ -15062,8 +15062,8 @@ def blok_tt543():
     privacy = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     privacy = privacy[privacy.index('id="view-privacy"'):privacy.index('id="view-terms"')]
     # De datum volgt de laatste wijziging (bundel E, 15-11-2026: de geboortedatum corrigeren via privacy@, TT-625).
-    check("de privacyverklaring noemt geen doel of ambitie meer (besluit Ronald 06-11-2026); bijgewerkt op 27 december 2026 (TT-793; daarvoor 6 december, TT-736; 23 november, TT-695; 22 november, TT-396; 18 november, TT-672; 15 november, bundel E, TT-625; 14 november, TT-72)",
-          not re.search(r"\bdoel\b|ambitie", privacy, re.I) and "Laatst bijgewerkt: 27 december 2026" in privacy, "")
+    check("de privacyverklaring noemt geen doel of ambitie meer (besluit Ronald 06-11-2026); bijgewerkt op 28 december 2026 (TT-801, het IP-adres; daarvoor 27 december, TT-793; daarvoor 6 december, TT-736; 23 november, TT-695; 22 november, TT-396; 18 november, TT-672; 15 november, bundel E, TT-625; 14 november, TT-72)",
+          not re.search(r"\bdoel\b|ambitie", privacy, re.I) and "<li>Je IP-adres, hoogstens 35 dagen, om misbruik tegen te gaan</li>" in open(os.path.join(ROOT, "index.html"), encoding="utf-8").read() and "Laatst bijgewerkt: 28 december 2026" in privacy, "")
     check("geen paginafouten in blok 131", not fouten, "; ".join(fouten)[:300])
 
 
@@ -18920,7 +18920,7 @@ def blok_tt543_onderdeel9():
           "<p>Wij geven je gegevens alleen door aan de partijen in hoofdstuk 7.</p>" in priv and "<li>cloud86: verstuurt de e-mails van de app.</li>" in priv
           and "advertenties" not in priv, "")
     check("de datum 'Laatst bijgewerkt': privacyverklaring 6 december 2026 (TT-736: Contact), voorwaarden 23 november 2026 (TT-695: gratis weg, grens 19, oproepen; daarvoor 13 en 22 november), gedragscode 13 november 2026 (zie ook blok 131)",
-          "Laatst bijgewerkt: 27 december 2026" in priv and "Laatst bijgewerkt: 23 november 2026" in voorw and "Laatst bijgewerkt: 13 november 2026" in gedrag, "")
+          "Laatst bijgewerkt: 28 december 2026" in priv and "Laatst bijgewerkt: 23 november 2026" in voorw and "Laatst bijgewerkt: 13 november 2026" in gedrag, "")
     stub_js = open(STUB, encoding="utf-8").read()
     httpd, port = serve()
     fouten, uitslag = [], {}
@@ -19885,7 +19885,7 @@ def blok_bundel_e():
     privacy = html[html.index('id="view-privacy"'):html.index('id="view-terms"')]
     check("TT-625: de privacyverklaring zegt in hoofdstuk 9 dat je geboortedatum niet naar een andere leeftijdsgroep kan, zonder route via privacy@ (correctie Ronald 15-11-2026); datum 22 november 2026 (TT-396; daarvoor 18 november, TT-672)",
           "<p>Je geboortedatum kun je niet zo wijzigen dat je in een andere leeftijdsgroep komt.</p>" in privacy
-          and privacy.index("andere leeftijdsgroep") > privacy.index("9. Jouw rechten") and "Laatst bijgewerkt: 27 december 2026" in privacy, "")
+          and privacy.index("andere leeftijdsgroep") > privacy.index("9. Jouw rechten") and "Laatst bijgewerkt: 28 december 2026" in privacy, "")
     httpd, port = serve()
     fouten = []
     with sync_playwright() as p:
