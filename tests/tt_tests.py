@@ -27727,6 +27727,56 @@ Object.assign(window.TT_STUB.data.musicians[0], { id: 'm1', user_id: 'u1', fname
     check("blok 213: geen paginafouten", not fouten, "; ".join(fouten)[:400])
 
 
+def blok_tt801_toetsenbord():
+    # Blok 214 — TT-801 (8D 28-12-2026, telefoon van Ronald: "als ik de plaats wil typen verdwijnt het veld
+    # helemaal uit beeld"): met een open toetsenbord is het zichtbare deel kleiner en begint het lager dan
+    # de pagina (visualViewport.offsetTop). set_viewport_size() bootst dat niet na; een ingezoomd beeld wel:
+    # ook dan is het zichtbare deel kleiner en verschoven. Elk veld waarin je typt, staat in beeld.
+    print("\nBlok 214 — TT-801: een veld waarin je typt staat in beeld, ook als het toetsenbord het beeld verschoof")
+    stub_js = open(STUB, encoding="utf-8").read()
+    httpd, port = serve()
+    fouten = []
+    STAND = """id => { const v = visualViewport, f = document.getElementById(id), r = f.getBoundingClientRect(), n = f.closest('.field').getBoundingClientRect();
+      return { boven: Math.round(n.top - v.offsetTop), onder: Math.round(v.offsetTop + v.height - r.bottom), verschoven: Math.round(v.offsetTop), actief: document.activeElement.id }; }"""
+    LID = "currentUser = { id: 'u1', email: 'a@b.nl' }; myMusicianId = 'm1'; hasOwnProfile = true; "
+    SCHERMEN = [
+        ("aanmelden", "currentUser = null; showView('register')", ["zip", "city", "regEmail", "city", "fname"]),
+        ("Je setlist", "currentUser = null; showView('register'); goTo(2)", ["artistSearch"]),
+        ("Wie ben je", LID + "showView('profieltegels'); openTegelScreen('wieBenJe')", ["wbjZip", "wbjCity", "wbjFname"]),
+        ("Band aanmaken", LID + "showView('bands'); showCreateBandForm()", ["bandName", "bandZip", "bandCity"]),
+        ("Zoeken", LID + "showView('search'); openZoekScherm('muzikanten', { geenZoek: true })", ["filterCity"]),
+    ]
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for breed in (360, 390):
+            for naam, openen, velden in SCHERMEN:
+                mis = []
+                for schuif in (0, 140, 420):
+                    ctx = browser.new_context(viewport={"width": breed, "height": 780}, is_mobile=True, has_touch=True)
+                    ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+                    pg = ctx.new_page()
+                    pg.on("pageerror", lambda e: fouten.append(str(e)))
+                    pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+                    pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+                    pg.wait_for_timeout(600)
+                    pg.evaluate("async () => { %s; }" % openen)
+                    pg.wait_for_timeout(900)
+                    cdp = ctx.new_cdp_session(pg)
+                    cdp.send("Input.synthesizePinchGesture", {"x": 60, "y": 300, "scaleFactor": 1.7})
+                    pg.wait_for_timeout(250)
+                    for i, veld in enumerate(velden):
+                        if schuif: cdp.send("Input.synthesizeScrollGesture", {"x": 100, "y": 200, "yDistance": -schuif, "speed": 3000}); pg.wait_for_timeout(200)
+                        pg.evaluate("id => { const f = document.getElementById(id); if (document.activeElement === f) f.blur(); f.readOnly = false; f.focus({ preventScroll: true }); }", veld)
+                        pg.wait_for_timeout(1300)
+                        st = pg.evaluate(STAND, veld)
+                        if not (st["actief"] == veld and st["boven"] >= 0 and st["onder"] >= 0): mis.append([schuif, veld, st])
+                    ctx.close()
+                check(f"{breed}px {naam}: elk veld staat bij de tik in beeld met zijn naam erboven, bij drie standen van het beeld", not mis, json.dumps(mis)[:600])
+        browser.close()
+    httpd.shutdown()
+    check("blok 214: geen paginafouten", not fouten, "; ".join(fouten)[:300])
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -27838,6 +27888,7 @@ BLOKKEN = [
     blok_ronde1_audit,
     blok_tt800_bestand_mist,
     blok_tt801_aanmelden,
+    blok_tt801_toetsenbord,
 ]
 
 

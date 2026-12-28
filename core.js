@@ -2523,6 +2523,11 @@ function veldOnderKop(el) {
     const kop = [...document.querySelectorAll('.app-topbar')].find(k => k.getClientRects().length);
     boven = kop ? Math.max(0, kop.getBoundingClientRect().bottom) : 0;
   }
+
+
+
+  const vv = window.visualViewport;
+  if (vv) boven = Math.max(boven, vv.offsetTop);
   const stap = Math.round(veld.getBoundingClientRect().top - (boven + ruimte));
   if (Math.abs(stap) < 2) return;
   const beweegtNiet = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2537,6 +2542,35 @@ function veldOnderKop(el) {
   }
   window.scrollBy({ top: stap, behavior: gedrag });
 }
+
+
+
+function veldInZicht(el) {
+  const vv = window.visualViewport;
+  if (!vv || document.activeElement !== el || !isTypveld(el)) return;
+  const r = el.getBoundingClientRect();
+  const deel = (el.tagName !== 'TEXTAREA' && el.closest('.field')) || el;
+  if (deel.getBoundingClientRect().top >= vv.offsetTop && r.bottom <= vv.offsetTop + vv.height) return;
+  if (r.height > vv.height) return;
+  const oud = deel.style.scrollMargin;
+  deel.style.scrollMargin = 'var(--kop-ruimte) 0';
+  deel.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+  deel.style.scrollMargin = oud;
+}
+(function initVeldInZicht() {
+  const vv = window.visualViewport;
+  if (!vv || !window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) return;
+  let el = null, tot = 0, klok = 0;
+  const straks = ms => { clearTimeout(klok); klok = setTimeout(() => { if (el && Date.now() < tot) veldInZicht(el); }, ms); };
+  document.addEventListener('focusin', e => {
+    if (!isTypveld(e.target)) return;
+    el = e.target; tot = Date.now() + 2500;
+    straks(900);
+  });
+  vv.addEventListener('resize', () => { if (el && Date.now() < tot) straks(300); });
+
+  document.addEventListener('touchmove', () => { el = null; clearTimeout(klok); }, { passive: true });
+})();
 (function initVeldOnderKop() {
   if (!window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) return;
   document.addEventListener('focusin', e => {

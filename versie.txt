@@ -1,6 +1,6 @@
 styles.css?v=20261228a
 supabase.js?v=2.118.0
-core.js?v=20261228a
+core.js?v=20261228b
 utils.js?v=20261228a
 veiligheid.js?v=20261227a
 auth.js?v=20261228a
