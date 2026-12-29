@@ -16,10 +16,13 @@
 
 const ONBOARDING_STORAGE_KEY = 'tt_onboarding_v1';
 
+
+let aanmeldingGewist = false;
+
 function saveOnboardingProgress() {
 
 
-  if (!state.onboarding && !state.ouderRoute) return;
+  if (aanmeldingGewist || (!state.onboarding && !state.ouderRoute)) return;
   try {
     localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify({
       userId: currentUser?.id || null,
@@ -32,7 +35,8 @@ function saveOnboardingProgress() {
       fname: state.fname, birth_date: state.birth_date,
       username: state.username,
       city: state.city, zip: state.zip, citySource: state.citySource,
-      instruments: state.instruments, instrumentLevels: state.instrumentLevels, genres: state.genres, songs: state.songs,
+      instruments: state.instruments, instrumentLevels: state.instrumentLevels, genres: state.genres,
+      songs: state.songs.map(({ _confirmDelete, ...s }) => s),
 
       tijd: Date.now()
 
@@ -50,7 +54,9 @@ function saveOnboardingProgress() {
 function bewaarEersteStap() {
   if (currentUser || state.currentStep !== 0) return;
   const v = id => document.getElementById(id).value.trim();
-  Object.assign(state, { fname: v('fname'), birth_date: v('birth_date'), username: v('username'), zip: v('zip'), city: v('city'), regEmail: v('regEmail') });
+
+  const naam = ouderToestemmingNodig(calcAge(v('birth_date'))) ? v('username') : '';
+  Object.assign(state, { fname: v('fname'), birth_date: v('birth_date'), username: naam, zip: v('zip'), city: v('city'), regEmail: v('regEmail') });
   if (state.ouderRoute) { saveOnboardingProgress(); return; }
   const leeg = !['fname', 'birth_date', 'username', 'zip', 'city', 'regEmail'].some(k => state[k])
     && ![state.instruments, state.genres, state.songs].some(l => l.length);
@@ -169,6 +175,11 @@ function hervatRegistratie() {
 
   goTo(opgeslagenStap(saved));
   ouderLeeftijdsregel();
+
+
+
+  const af = !muziekFouten().length && !nummersTekortFouten().length && !!saved.akkoord;
+  if (!af || !state.currentStep || !ouderToestemmingNodig(calcAge(state.birth_date))) return true;
   if (aanvraag.stand === 'goedgekeurd') ouderWachtwoordTonen();
   else ouderWachtTonen();
   return true;
@@ -723,16 +734,27 @@ async function bevestigPaginaOpenen(code) {
 
 
 
+
+function stapInBeeld(stap) {
+  if (document.querySelectorAll('.panel')[stap].classList.contains('active')) return;
+  ouderPaneelSluiten();
+  goTo(stap);
+}
+
 async function submitProfile() {
+  const muziek = muziekFouten();
+  if (muziek.length) { stapInBeeld(1); showFieldErrors(muziek); return; }
 
 
   if (!document.getElementById('consentCheckbox')?.checked) {
+    stapInBeeld(2);
     showToast('Vink eerst aan dat je akkoord gaat met de voorwaarden.');
     return;
   }
 
 
-  if (showFieldErrors(nummersTekortFouten())) return;
+  const tekort = nummersTekortFouten();
+  if (tekort.length) { stapInBeeld(2); showFieldErrors(tekort); return; }
 
 
 
@@ -1003,6 +1025,21 @@ async function emailBezet(email) {
   } catch (e) { logCaught('emailBezet', e); return false; }
 }
 
+
+function muziekFouten() {
+  const fouten = [];
+  if (!state.instruments.length) fouten.push(['instrumentPickerField', 'Kies minimaal één instrument']);
+  if (!state.genres.length) fouten.push(['genrePickerField', 'Kies minimaal één genre']);
+  return fouten;
+}
+
+
+
+function stap1Getypt(ookPlaats) {
+  return ['fname', 'birth_date', 'username', 'zip', 'regEmail', 'regPassword'].concat(ookPlaats ? 'city' : [])
+    .map(id => document.getElementById(id).value).concat(state.currentStep).join('\n');
+}
+
 async function nextStep(from) {
   if (from === 0) {
     state.fname      = document.getElementById('fname').value.trim();
@@ -1042,7 +1079,10 @@ async function nextStep(from) {
     const datumFout = geboortedatumFout(state.birth_date);
     if (datumFout) fouten.push(['birth_date', datumFout]);
 
+    const getypt = stap1Getypt();
     const plaatsFout = await zelfGetyptePlaatsFout('zip', 'city', 'acCityManualList');
+    if (stap1Getypt() !== getypt) return;
+    const metPlaats = stap1Getypt(true);
     if (plaatsFout) {
       fouten.push(plaatsFout);
     } else if (!/^[1-9][0-9]{3}$/.test(state.zip) || !postcodeResolved || !state.city) {
@@ -1091,14 +1131,14 @@ async function nextStep(from) {
 
     const available = (!metGebruikersnaam || (usernameCheckedValue === state.username && usernameAvailable))
       ? true
-      : await checkUsernameAvailability();
-    if (available === null) return;
+      : await binnenTijd(checkUsernameAvailability());
+    if (available === null || stap1Getypt(true) !== metPlaats) return;
     if (!available) {
 
 
 
 
-      if (usernameCheckFailed) {
+      if (usernameCheckFailed || available === undefined) {
 
         showToast('De gebruikersnaam kon niet gecontroleerd worden. Probeer het over een paar seconden opnieuw.');
       } else {
@@ -1123,7 +1163,9 @@ async function nextStep(from) {
       ouderStapTonen();
       return;
     }
-    if (await emailBezet(state.regEmail)) { showFieldErrors([['regEmail', TEKST_ACCOUNT_BESTAAT]]); return; }
+    const bezet = await emailBezet(state.regEmail);
+    if (stap1Getypt(true) !== metPlaats) return;
+    if (bezet) { showFieldErrors([['regEmail', TEKST_ACCOUNT_BESTAAT]]); return; }
     state.ouderRoute = false;
 
 
@@ -1139,10 +1181,7 @@ async function nextStep(from) {
 
 
 
-    const fouten = [];
-    if (!state.instruments.length) fouten.push(['instrumentPickerField', 'Kies minimaal één instrument']);
-    if (!state.genres.length) fouten.push(['genrePickerField', 'Kies minimaal één genre']);
-    if (showFieldErrors(fouten)) return;
+    if (showFieldErrors(muziekFouten())) return;
   }
   goTo(from + 1);
 }
@@ -1177,6 +1216,7 @@ function aanmeldingIngevuld() {
 async function prevStepFromStart() {
   if (!aanmeldingIngevuld()) { popNavStap('landing'); return; }
   showConfirm('Wat je invulde, wordt van dit toestel gewist.', () => {
+    aanmeldingGewist = true;
     clearOnboardingProgress();
     if (typeof ouderAanvraagWissen === 'function') ouderAanvraagWissen();
     showView('landing', 'redirect');
@@ -1685,3 +1725,4 @@ async function profielfotoKiezen(file) {
 
 
 submitProfile = slotOm(submitProfile, 'submitProfileBtn');
+nextStep = slotOm(nextStep);

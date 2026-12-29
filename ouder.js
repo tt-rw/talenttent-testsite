@@ -80,6 +80,7 @@ function ouderAanvraagLezen() {
 }
 
 function ouderAanvraagBewaren(gegevens) {
+  if (aanmeldingGewist) return;
   try { localStorage.setItem(OUDER_OPSLAG_KEY, JSON.stringify(gegevens)); }
   catch (e) { console.error('Kon de aanvraag niet bewaren:', e); }
 }
@@ -392,6 +393,7 @@ function ouderStoppenEnWissen() {
     tekst,
     () => {
       clearInterval(ouderStandTimer);
+      aanmeldingGewist = true;
       ouderAanvraagWissen();
       clearOnboardingProgress();
       ouderPaneelSluiten();

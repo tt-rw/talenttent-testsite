@@ -609,7 +609,9 @@
   .panel,
   .panel-ouder {
     display: none;
-    animation: slideIn 0.4s ease;
+
+
+    animation: stapZicht 0.4s ease;
   }
 
   .panel.active,
@@ -840,6 +842,8 @@
   .knoppen-stapel .btn { width: 100%; }
 
   .toestemming-knoppen { margin-top: 16px; }
+
+  @keyframes stapZicht { from { opacity: 0; } }
 
   @keyframes slideIn {
     from { opacity: 0; transform: translateY(16px); }

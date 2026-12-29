@@ -1308,7 +1308,7 @@ async function openWieBenJe() {
 
 function onWbjUsernameInput() {
   wbjUsernameOk = false;
-  checkUsernameAvailability('wbjUsernameStatus', 'wbjUsername', myMusicianId).then(ok => { wbjUsernameOk = ok; });
+  checkUsernameAvailability('wbjUsernameStatus', 'wbjUsername', myMusicianId).then(ok => { if (ok !== null) wbjUsernameOk = ok; });
 }
 
 
@@ -1359,7 +1359,7 @@ function wbjEnableManualCity() {
   statusEl.style.color = 'var(--text)';
 
   statusEl.textContent = 'Deze postcode herkennen we niet. Kijk het na, of typ de plaatsnaam.';
-  field.focus();
+
 }
 function wbjRelockCity() {
   wbjPostcodeManualMode = false;

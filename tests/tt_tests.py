@@ -4967,7 +4967,7 @@ window.TT_STUB.fnAntwoord = {};
           const maak = db.from.bind(db);
           db.from = (t) => { const q = maak(t); if (t === 'musicians') { const u = q.update.bind(q);
             q.update = (v) => { if (v && v.profile_complete === true) { v = Object.assign({}, v, { profile_complete: false, wacht_op_bevestiging: true }); } return u(v); }; } return q; };
-          Object.assign(state, { fname: 'Sanne' }); state.songs = [1, 2, 3].map(n => ({ title: 'N' + n, artist: 'A', level: null })); // TT-801: de setlist is de laatste stap
+          Object.assign(state, { fname: 'Sanne', instruments: ['Drums'], genres: ['Rock'] }); state.songs = [1, 2, 3].map(n => ({ title: 'N' + n, artist: 'A', level: null })); // TT-801: de setlist is de laatste stap
           state.onboarding = true; pendingMessageRecipient = { id: 'm2', displayName: 'Dylan' };
           document.getElementById('consentCheckbox').checked = true;
           await submitProfile();
@@ -5024,7 +5024,7 @@ window.TT_STUB.fnAntwoord = {};
         c, pg, f = bevestig_pagina("", INGELOGD + ONAF)
         uit = pg.evaluate("""async () => {
           localStorage.setItem('tt_onboarding_v1', JSON.stringify({ userId: 'u1', step: 3 }));
-          state.fname = 'Sanne'; state.songs = [1, 2, 3].map(n => ({ title: 'N' + n, artist: 'A', level: null })); // TT-801: de setlist is de laatste stap
+          state.fname = 'Sanne'; state.instruments = ['Drums']; state.genres = ['Rock']; state.songs = [1, 2, 3].map(n => ({ title: 'N' + n, artist: 'A', level: null })); // TT-801: de setlist is de laatste stap
           state.onboarding = true;
           document.getElementById('consentCheckbox').checked = true;
           await submitProfile();
@@ -9263,7 +9263,7 @@ window.TT_STUB.fnAntwoord = {};
           // 1. Bestaand e-mailadres, ander wachtwoord
           showView('register'); await w(60);
           currentUser = null;
-          Object.assign(state, { regEmail: 'bestaat@talenttent.org', regPassword: 'fout-wachtwoord', fname: 'Test', username: 'testje', city: 'Den Haag', zip: '2497AA' });
+          Object.assign(state, { regEmail: 'bestaat@talenttent.org', regPassword: 'fout-wachtwoord', fname: 'Test', username: 'testje', city: 'Den Haag', zip: '2497AA', instruments: ['Drums'], genres: ['Rock'] });
           TT_STUB.signUpError = { message: 'User already registered' };
           TT_STUB.authError = { message: 'Invalid login credentials' };
           $('appToast').textContent = ''; $('appToast').classList.remove('visible');
@@ -10660,7 +10660,7 @@ window.TT_STUB.fnAntwoord = {};
             keuze: r.querySelector('.setlist-keuze').textContent.trim(), gekozen: r.querySelector('.setlist-keuze').classList.contains('gekozen'), el: r }));
           const rijVan = t => rijen().find(r => r.titel === t) || { spelers: 'GEEN RIJ', keuze: 'GEEN RIJ' };
           showView('register'); await w(60);
-          state.songs = []; goTo(2); renderSongs(); await w(60);
+          state.instruments = ['Drums']; state.genres = ['Rock']; state.songs = []; goTo(2); renderSongs(); await w(60);
           u.sub = document.querySelector('#step2 .panel-sub').textContent.trim();
           u.subMaat = [document.querySelector('#step1 .hoofdstuk-kop') ? 1 : 0, getComputedStyle(document.querySelector('#step2 .panel-sub')).fontWeight, ...[...document.querySelectorAll('p, div')].filter(e => { let v = e.nextElementSibling; while (v?.matches('div:empty')) v = v.nextElementSibling; return v?.matches('.field, .field-group'); }).filter(e => (e.textContent.trim().length > 20 || e.matches('.voorkeur-intro, .panel-sub')) && !e.querySelector('input, button, div, p, label') && !e.matches('.field, .field-group') && !e.previousElementSibling?.matches('.hoofdstuk-kop')).map(e => (e.closest('[id]') || e).id + ':' + getComputedStyle(e).marginBottom)].join(' ');
           u.kop = document.querySelector('#step2 .panel-title').textContent.trim();
@@ -27375,7 +27375,7 @@ def blok_ronde1_audit():
             check(f"{n}: een ander e-mailadres: het scherm Toestemming, met waarom, en het e-mailadres van de ouder al ingevuld",
                   pg.evaluate(PANEEL) == "ouderStap" and pg.evaluate(UITLEG) == ANDERS and pg.evaluate(LATER) == "" and pg.locator("#ouderEmail").input_value() == "papa@voorbeeld.nl"
                   and pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), j([pg.evaluate(PANEEL), pg.evaluate(UITLEG)]))
-            LAATSTE = """async () => { const a = ouderAanvraagLezen(); a.stand = 'goedgekeurd'; ouderAanvraagBewaren(a); goTo(2);
+            LAATSTE = """async () => { const a = ouderAanvraagLezen(); a.stand = 'goedgekeurd'; ouderAanvraagBewaren(a); goTo(2); state.instruments = ['Bas']; state.genres = ['Rock'];
               state.songs = [1, 2, 3].map(n => ({ title: 'N' + n, artist: 'A', level: null }));
               document.getElementById('consentCheckbox').checked = true; await submitProfile(); }"""
             pg.evaluate("ouderStapOverslaan()"); pg.wait_for_timeout(300)
@@ -28013,6 +28013,235 @@ def blok_tt801_controleur():
     check("blok 215: geen paginafouten", not fouten, "; ".join(fouten)[:300])
 
 
+def blok_tt801_stil():
+    # Blok 217 — TT-801 (29-12-2026, controleronde): de knoppenbalk staat vanaf het eerste beeld onderaan
+    # het scherm, bij elke stap en elke tegel; en een onbekende postcode laat de cursor op alle vier de
+    # schermen bij de postcode staan. Het eerste zat verstopt: blok 95 maakt bewegingen eerst af.
+    print("\nBlok 217 — TT-801: de knoppenbalk staat meteen goed, en de cursor springt nergens")
+    stub_js = open(STUB, encoding="utf-8").read()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
+    httpd, port = serve()
+    LID = "currentUser = { id: 'u1' }; myMusicianId = 'm1'; hasOwnProfile = true; "
+    WEG = """async (open) => { const w = n => new Promise(r => setTimeout(r, n)); (0, eval)(open); const plekken = new Set(), t0 = performance.now();
+      while (performance.now() - t0 < 600) { await new Promise(r => requestAnimationFrame(r));
+        for (const b of document.querySelectorAll('.wizard-action-bar')) { const q = b.getBoundingClientRect(); if (q.height && getComputedStyle(b).visibility !== 'hidden') plekken.add([Math.round(q.left), Math.round(q.width), Math.round(innerHeight - q.bottom)].join()); } }
+      return [...plekken]; }"""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for breed in (390, 360):
+            ctx = browser.new_context(viewport={"width": breed, "height": 844}, is_mobile=True, has_touch=True)
+            ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+
+            def nieuw():
+                pg = ctx.new_page()
+                pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+                pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+                pg.wait_for_timeout(700)
+                pg.evaluate("window.TT_STUB.data.postcode_cache = [{ postcode: '2611', city: 'Delft', alternatieve_schrijfwijzen: null }]")
+                return pg
+
+            pg = nieuw()
+            for naam, open_ in (("Profiel aanmaken openen", "showView('register')"), ("stap 2", "goTo(1)"), ("stap 3", "goTo(2)"), ("terug naar stap 1", "goTo(0)")):
+                u = pg.evaluate(WEG, open_)
+                check(f"{breed}px: {naam}: de knoppenbalk staat vanaf het eerste beeld onderaan, over de volle breedte", u == [f"0,{breed},0"], j(u))
+            pg.evaluate(LID + "showView('profieltegels')")
+            for tegel in ("wieBenJe", "watSpeelJe"):
+                u = pg.evaluate(WEG, f"openTegelScreen('{tegel}')")
+                check(f"{breed}px: tegel {tegel}: de knoppenbalk staat vanaf het eerste beeld onderaan", u == [f"0,{breed},0"], j(u))
+            pg.close()
+
+            for naam, open_, zip_, stad in (
+                ("stap 1", "showView('register')", "zip", "city"),
+                ("Wie ben je", LID + "showView('profieltegels'); openTegelScreen('wieBenJe')", "wbjZip", "wbjCity"),
+                ("Band aanmaken", LID + "showView('bands'); showCreateBandForm()", "bandZip", "bandCity"),
+                ("Wie zijn we", LID + "showView('profieltegels'); openTegelScreen('wieZijnWe')", "bwZip", "bwCity"),
+            ):
+                pg = nieuw()
+                pg.evaluate("s => { (0, eval)(s); }", open_)
+                pg.wait_for_timeout(600)
+                # Zichtbaar maken als het scherm in de stub niet vanzelf opent: de invoer zelf is echt.
+                if not pg.locator(f"#{zip_}").is_visible():
+                    pg.evaluate("id => { for (let e = document.getElementById(id); e && e !== document.body; e = e.parentElement) { e.hidden = false; e.style.setProperty('display', 'block', 'important'); } }", zip_)
+                pg.locator(f"#{zip_}").click()
+                pg.keyboard.press("ControlOrMeta+a"); pg.keyboard.type("9999"); pg.wait_for_timeout(1200)
+                u = pg.evaluate("([z, s]) => [document.activeElement.id, document.getElementById(z).value, document.getElementById(s).readOnly]", [zip_, stad])
+                check(f"{breed}px: {naam}: na een onbekende postcode blijft de cursor bij de postcode, en Plaats is open", u == [zip_, "9999", False], j(u))
+                pg.close()
+            ctx.close()
+        browser.close()
+    httpd.shutdown()
+
+
+def blok_tt803_controleur():
+    # Blok 218 — TT-803 (29-12-2026, aparte controleur): een kind dat na de aanvraag ververst, een trage
+    # en een haperende verbinding op stap 1, en een laat antwoord op een oude gebruikersnaam. Echt typen en tikken.
+    print("\nBlok 218 — TT-803: aanmelden als kind na verversen, met een trage en een haperende verbinding")
+    stub_js = open(STUB, encoding="utf-8").read()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:700]
+    httpd, port = serve()
+    ZET = """() => { const S = TT_STUB; S.data.postcode_cache = [{ postcode: '2611', city: 'Delft', alternatieve_schrijfwijzen: null }];
+      S.rpcResults.tt_email_bezet = false; S.rpcResults.tt_check_username_available = true;
+      window.__stand = 'open'; db.functions = { invoke: async () => ({ data: { aanvraag_id: 'a1', mail_verstuurd: true, stand: window.__stand }, error: null }) }; }"""
+    BEELD = """() => { const p = [...document.querySelectorAll('.panel.active, .panel-ouder.active')].filter(x => x.offsetParent).map(x => x.id).join();
+      const t = document.getElementById('appToast'), m = [...document.querySelectorAll('.field-msg')].filter(x => x.offsetParent).map(x => x.textContent.trim());
+      return { paneel: p, fout: m, toast: t.classList.contains('visible') ? t.textContent : '' }; }"""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for breed in (390, 360):
+            n = f"{breed}px"
+
+            def nieuw():
+                ctx = browser.new_context(viewport={"width": breed, "height": 844}, is_mobile=True, has_touch=True)
+                ctx.route("https://*.supabase.co/**", lambda r: r.abort())
+                pg = ctx.new_page()
+                pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+                pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+                pg.wait_for_timeout(700)
+                pg.evaluate(ZET)
+                pg.evaluate("showView('register')")
+                pg.wait_for_timeout(500)
+                return pg
+
+            def typ(pg, id_, tekst):
+                pg.locator(f"#{id_}").click()
+                pg.keyboard.press("ControlOrMeta+a"); pg.keyboard.press("Delete"); pg.keyboard.type(tekst)
+
+            def stap1(pg, geboren, postcode="2611"):
+                typ(pg, "fname", "Sam"); typ(pg, "birth_date", geboren)
+                if pg.locator("#username").is_visible():
+                    typ(pg, "username", "drumkid")
+                typ(pg, "zip", postcode); pg.wait_for_timeout(800)
+                typ(pg, "regEmail", "sam@mail.nl")
+                if pg.locator("#regPassword").is_visible():
+                    typ(pg, "regPassword", "Wachtwoord-7431")
+
+            def verder(pg, stap=0, wacht=500):
+                pg.locator(f"#step{stap} .wizard-action-bar .btn-primary").click()
+                pg.wait_for_timeout(wacht)
+
+            def ververs(pg, stand="open"):
+                pg.reload(wait_until="load"); pg.wait_for_timeout(900)
+                pg.evaluate(ZET); pg.evaluate("s => { window.__stand = s; }", stand)
+                if not pg.evaluate("document.getElementById('view-register').classList.contains('active')"):
+                    pg.evaluate("showView('register')")
+                pg.wait_for_timeout(500)
+
+            # 1. Het kind: aanvraag verstuurd, daarna verversen op elke stap
+            pg = nieuw()
+            stap1(pg, "01052012"); verder(pg)
+            typ(pg, "ouderEmail", "mama@mail.nl"); pg.locator("#ouderStap .wizard-action-bar .btn-primary").click(); pg.wait_for_timeout(700)
+            een = pg.evaluate(BEELD)["paneel"]
+            ververs(pg)
+            check(f"{n}: kind verstuurt de aanvraag en ververst op stap 2: het gaat verder op stap 2, niet naar het wachtscherm",
+                  [een, pg.evaluate(BEELD)["paneel"]] == ["step1", "step1"], j([een, pg.evaluate(BEELD)]))
+            pg.evaluate("() => { state.instruments = ['Drums']; state.genres = ['Rock']; }"); verder(pg, 1)
+            pg.locator("#consentCheckbox").click(); pg.wait_for_timeout(200)
+            pg.evaluate("() => { addSong('Nummer 1', 'Artiest'); }"); pg.wait_for_timeout(200)  # na het vinkje: ook dan bewaard
+            ververs(pg, "goedgekeurd")
+            u = pg.evaluate(BEELD)
+            check(f"{n}: kind ververst op stap 3 met een nummer, de ouder is akkoord: het gaat verder op stap 3", u["paneel"] == "step2", j(u))
+            check(f"{n}: het nummer overleeft het verversen", pg.evaluate("state.songs.map(s => s.title)") == ["Nummer 1"], j(pg.evaluate("state.songs")))
+            pg.locator("#submitProfileBtn").click(); pg.wait_for_timeout(500)
+            u = pg.evaluate(BEELD)
+            check(f"{n}: Profiel aanmaken met een nummer: de zin staat zichtbaar bij de setlist", u["paneel"] == "step2" and u["fout"] == ["Voeg nog 2 nummers toe"], j(u))
+            pg.evaluate("() => { addSong('Nummer 2', 'Artiest'); addSong('Nummer 3', 'Artiest'); }")
+            pg.locator("#submitProfileBtn").click(); pg.wait_for_timeout(900)
+            u = pg.evaluate(BEELD)
+            check(f"{n}: daarna met drie nummers: Kies je wachtwoord", u["paneel"] == "ouderWachtwoord", j(u))
+            ververs(pg, "goedgekeurd")
+            check(f"{n}: een kind dat klaar is, komt na verversen wel op Kies je wachtwoord", pg.evaluate(BEELD)["paneel"] == "ouderWachtwoord", j(pg.evaluate(BEELD)))
+            # Vangnet: ontbreekt er toch iets, dan brengt de knop het kind naar het scherm met de fout.
+            for zet, paneel, fout in (("state.songs.length = 1", "step2", ["Voeg nog 2 nummers toe"]), ("state.genres = []", "step1", ["Kies minimaal één genre"])):
+                pg.evaluate(zet); pg.evaluate("ouderWachtwoordTonen()")
+                typ(pg, "ouderWachtwoordVeld", "Wachtwoord-7431"); pg.locator("#ouderWachtwoord .wizard-action-bar .btn-primary").click(); pg.wait_for_timeout(600)
+                u = pg.evaluate(BEELD)
+                check(f"{n}: Kies je wachtwoord terwijl er iets mist ({paneel}): het scherm met de fout, nooit een tik zonder gevolg", u["paneel"] == paneel and u["fout"] == fout, j(u))
+            pg.context.close()
+
+            pg = nieuw()
+            stap1(pg, "01052012"); verder(pg)
+            typ(pg, "ouderEmail", "mama@mail.nl"); pg.locator("#ouderStap .wizard-action-bar .btn-primary").click(); pg.wait_for_timeout(700)
+            pg.locator("#step1 .wizard-action-bar .btn-ghost").click(); pg.wait_for_timeout(300)
+            typ(pg, "birth_date", "01052005"); ververs(pg)
+            check(f"{n}: verbetert het lid zijn geboortedatum naar 16 of ouder en ververst het: stap 1, geen wachtscherm", pg.evaluate(BEELD)["paneel"] == "step0", j(pg.evaluate(BEELD)))
+            pg.context.close()
+
+            # 2. Verder op stap 1 met een trage database
+            TRAAG = "() => { const f = db.rpc.bind(db); window.__vragen = 0; db.rpc = (a, b) => a === 'tt_email_bezet' ? (window.__vragen++, new Promise(k => setTimeout(() => k({ data: false, error: null }), 1500))) : f(a, b); }"
+            pg = nieuw(); stap1(pg, "01052000"); pg.evaluate(TRAAG); verder(pg, 0, 300)
+            bezig = pg.evaluate("document.querySelector('#step0 .wizard-action-bar .btn-primary').classList.contains('btn-bezig')")
+            pg.locator("#step0 .wizard-action-bar .btn-primary").click(force=True); pg.wait_for_timeout(1700)
+            u = [bezig, pg.evaluate("window.__vragen"), pg.evaluate("state.currentStep"), pg.evaluate("document.querySelector('#step0 .wizard-action-bar .btn-primary').classList.contains('btn-bezig')")]
+            check(f"{n}: Verder bij een trage verbinding: de knop toont dat hij bezig is, een tweede tik telt niet", u == [True, 1, 1, False], j(u))
+            pg.context.close()
+            for wat, veld, tekst in (("het e-mailadres", "regEmail", "ander@mail.nl"), ("de postcode", "zip", "26"), ("de geboortedatum", "birth_date", "01052012")):
+                pg = nieuw(); stap1(pg, "01052000"); pg.evaluate(TRAAG); verder(pg, 0, 200)
+                typ(pg, veld, tekst); pg.wait_for_timeout(1800)
+                check(f"{n}: wijzigt het lid {wat} tijdens het wachten, dan blijft het op stap 1", pg.evaluate("state.currentStep") == 0, j(pg.evaluate(BEELD)))
+                pg.context.close()
+
+            # 3. Een haperende verbinding bij een zelf getypte plaats, en een plaats die echt niet bestaat
+            pg = nieuw(); stap1(pg, "01052000", "9999")
+            typ(pg, "city", "Delft")
+            pg.evaluate("() => { window.__echt = db.from.bind(db); db.from = t => { if (t !== 'postcode_cache') return window.__echt(t); throw new TypeError('Failed to fetch'); }; }")
+            verder(pg, 0, 900); u = pg.evaluate(BEELD)
+            check(f"{n}: de verbinding hapert bij een getypte plaats: de app zegt dat, niet dat de plaats onbekend is",
+                  u["paneel"] == "step0" and u["fout"] == ["Plaats controleren lukt nu niet. Controleer je verbinding en probeer het nog eens."], j(u))
+            pg.evaluate("() => { db.from = window.__echt; window.resolveCityDisplayNameNu = async t => t.toLowerCase() === 'delft' ? 'Delft' : null; }")
+            verder(pg, 0, 900)
+            check(f"{n}: de verbinding is terug: dezelfde plaats gaat gewoon door", pg.evaluate("state.currentStep") == 1, j(pg.evaluate(BEELD)))
+            pg.locator("#step1 .wizard-action-bar .btn-ghost").click(); pg.wait_for_timeout(300)
+            typ(pg, "city", "Delfthuizen"); verder(pg, 0, 900); u = pg.evaluate(BEELD)
+            check(f"{n}: een plaats die niet bestaat, krijgt nog steeds zijn eigen zin", u["fout"] == ["Deze plaats herkennen we niet."], j(u))
+            pg.evaluate("() => { document.getElementById('city').value = 'De'; bewaarEersteStap(); selectCitySuggestion('Delft', 'acCityManualList'); }")
+            check(f"{n}: een gekozen plaats is meteen bewaard", pg.evaluate("JSON.parse(localStorage.getItem('tt_onboarding_v1')).city") == "Delft")
+            pg.context.close()
+
+            # 4. Wie ben je: het antwoord op een oudere naam komt later binnen
+            pg = nieuw()
+            u = pg.evaluate("""async () => { const w = ms => new Promise(r => setTimeout(r, ms)), f = db.rpc.bind(db); let n = 0; myMusicianId = 'm1';
+              db.rpc = (a, b) => a === 'tt_check_username_available' ? new Promise(k => setTimeout(() => k({ data: true, error: null }), n++ ? 200 : 900)) : f(a, b);
+              const e = document.getElementById('wbjUsername'); e.value = 'abcd'; onWbjUsernameInput(); await w(100); e.value = 'abcde'; onWbjUsernameInput(); await w(1400);
+              return [wbjUsernameOk, document.getElementById('wbjUsernameUitslag').textContent]; }""")
+            check(f"{n}: Wie ben je: staat er Beschikbaar, dan mag je ook opslaan", u == [True, "Beschikbaar"], j(u))
+            pg.context.close()
+            # 5. De tweede controleur (29-12-2026)
+            pg = nieuw()
+            typ(pg, "fname", "Sam"); typ(pg, "birth_date", "01052012"); typ(pg, "username", "jan14"); typ(pg, "birth_date", "01052000")
+            typ(pg, "zip", "9999"); pg.wait_for_timeout(800); typ(pg, "city", "Delft"); typ(pg, "regEmail", "sam@mail.nl"); typ(pg, "regPassword", "Wachtwoord-7431")
+            pg.evaluate("() => { window.resolveCityDisplayNameNu = async t => t.toLowerCase() === 'delft' ? 'Delft' : null; }")
+            verder(pg, 0, 900)
+            u = pg.evaluate("[state.currentStep, state.username, JSON.parse(localStorage.getItem('tt_onboarding_v1')).username]")
+            check(f"{n}: een gebruikersnaam in een veld dat vanaf 16 weg is, gaat niet mee", u == [1, "", ""], j(u))
+            pg.context.close()
+
+            pg = nieuw(); stap1(pg, "01052000", "9999"); typ(pg, "city", "Delft")
+            pg.evaluate("() => { window.resolveCityDisplayNameNu = () => new Promise(() => {}); }")
+            verder(pg, 0, 8600); u = pg.evaluate(BEELD)
+            vrij = not pg.evaluate("document.querySelector('#step0 .wizard-action-bar .btn-primary').classList.contains('btn-bezig')")
+            check(f"{n}: blijft de vraag over de plaats hangen, dan komt Verder na 8 seconden vrij, met een melding", vrij and u["fout"] == ["Plaats controleren lukt nu niet. Controleer je verbinding en probeer het nog eens."], j([vrij, u]))
+            pg.context.close()
+
+            pg = nieuw(); stap1(pg, "01052012")
+            pg.evaluate("() => { const f = db.rpc.bind(db); usernameAvailable = false; db.rpc = (a, b) => a === 'tt_check_username_available' ? new Promise(() => {}) : f(a, b); }")
+            verder(pg, 0, 8600); u = pg.evaluate(BEELD)
+            check(f"{n}: blijft de vraag over de gebruikersnaam hangen, dan zegt de app dat en komt Verder vrij",
+                  u["paneel"] == "step0" and u["toast"].startswith("De gebruikersnaam kon niet gecontroleerd worden") and not pg.evaluate("document.querySelector('#step0 .wizard-action-bar .btn-primary').classList.contains('btn-bezig')"), j(u))
+            pg.context.close()
+
+            pg = nieuw(); stap1(pg, "01052012"); verder(pg)
+            typ(pg, "ouderEmail", "mama@mail.nl"); pg.locator("#ouderStap .wizard-action-bar .btn-primary").click(); pg.wait_for_timeout(700)
+            pg.evaluate("() => { state.instruments = ['Drums']; state.genres = ['Rock']; goTo(2); [1, 2, 3].forEach(i => addSong('N' + i, 'A')); document.getElementById('consentCheckbox').click(); goTo(0); }")
+            pg.wait_for_timeout(300); typ(pg, "fname", ""); ververs(pg, "goedgekeurd")
+            check(f"{n}: een kind dat klaar was maar op stap 1 iets wijzigt en ververst, komt op stap 1", pg.evaluate(BEELD)["paneel"] == "step0", j(pg.evaluate(BEELD)))
+            u = pg.evaluate("""() => { const oud = JSON.stringify(ouderAanvraagLezen()); clearOnboardingProgress(); ouderAanvraagWissen(); aanmeldingGewist = true;
+              saveOnboardingProgress(); renderSongs(); bewaarEersteStap(); ouderAanvraagBewaren(JSON.parse(oud)); return [localStorage.getItem('tt_onboarding_v1'), localStorage.getItem('tt_ouder_v1')]; }""")
+            check(f"{n}: na wissen zet een laat antwoord niets terug op het toestel", u == [None, None], j(u))
+            pg.context.close()
+        browser.close()
+    httpd.shutdown()
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -28125,7 +28354,7 @@ BLOKKEN = [
     blok_tt800_bestand_mist,
     blok_tt801_aanmelden,
     blok_tt801_toetsenbord,
-    blok_tt801_controleur,
+    blok_tt801_controleur, blok_tt801_stil, blok_tt803_controleur,
     blok_tt801_verversen,
 ]
 

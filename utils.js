@@ -284,6 +284,11 @@ function knopBezig(knop, aan) {
   if (aan) knop.setAttribute('aria-busy', 'true');
   else knop.removeAttribute('aria-busy');
 }
+
+function binnenTijd(vraag, ms = 8000) {
+  return Promise.race([vraag, new Promise(klaar => setTimeout(() => klaar(undefined), ms))]);
+}
+
 function slotOm(fn, knopId) {
   let bezig = false;
   const omhuld = async function (...args) {
@@ -1917,6 +1922,7 @@ function renderSongs() {
   if (teller) teller.textContent = setlistTellerTekst(state.songs.length);
   list.innerHTML = setlistLijstHTML(state.songs, '', 'removeSong');
   setlistKeuzesKoppelen(state.songs, '', setLevel);
+  if (state.currentStep === 2) saveOnboardingProgress();
 }
 
 function setLevel(i, level) {
