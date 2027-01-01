@@ -343,6 +343,17 @@ async function pbLaden() {
   }
 }
 
+
+
+
+function pbNaBlokkade(id) {
+  if (pbLaag === 'oproep' && pbOpen && pbOpen.plaatser_id === id && blokkeerIkZelf(id)) { pbLaag = null; pbToonLaag(); }
+  if (document.getElementById('pbResultaat').innerHTML.trim()) pbLaden();
+  if (huidigeView !== 'search' || zoekScherm !== 'prikbord') return;
+  if (pbTab === 'mijn') pbMijnLaden();
+  if (pbTab === 'reacties') pbReactiesLaden();
+}
+
 let pbPlaatsTimer = null;
 function pbPlaatsInvoer() { clearTimeout(pbPlaatsTimer); pbPlaatsTimer = setTimeout(pbLaden, 500); }
 

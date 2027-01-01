@@ -1443,6 +1443,7 @@ async function saveWieBenJe() {
   wbjHadUsername = !!username;
   wbjSnapshot = wbjFieldSnapshot();
   showToast('Wijzigingen opgeslagen.');
+  eigenPlaatsGewijzigd(city);
   terugNaOpslaan('wieBenJe', { weergavenaam: opProfiel, username, city });
 }
 
