@@ -17144,7 +17144,7 @@ def blok_tt582_bundel():
     # Veldnaam tot veld 4px, tussen velden 16px en een regel onder een veld 8px blijven gelijk.
     # TT-109 (besluit Ronald 15-12-2026: "ad 2. ja"): de zin boven Covers op Bandmuziek is weg; van het veld erboven tot "Nummer of artiest" is nu 72 (de ruimte tussen twee blokken), was 64 tot de zin en 8 tot de veldnaam.
     # TT-801 (besluit Ronald 27-12-2026): stap 1 heeft vijf veldrijen en geen koppen; onder de setlist 32 tot het akkoord; de mediastap is weg (17 schermen).
-    VERWACHT = json.loads('''{"inloggen":[["L>V",4],["V>L",16],["L>V",4]],"nieuw-ww":[["L>V",4]],"wizard1":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"wizard2":[["L>V",12],["V>V",72]],"wizard3":[["L>V",4],["V>L",32]],"toestemming":[["L>V",4],["V>H",8]],"muzikanten":[["L>V",4],["V>L",48],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"mixmatch":[["L>V",4]],"inloggegevens":[["H>V",4],["L>V",4],["V>L",16],["L>V",4]],"wiebenje":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",16],["L>V",4],["V>L",16],["L>V",4]],"watspeelje":[["L>V",12],["V>V",72]],"jesetlist":[["L>V",4]],"bandaanmaken":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"bandwie":[["L>V",4],["V>L",16],["L>V",4],["V>L",24],["L>H",34],["H>L",24],["L>V",4]],"bandbezetting":[["V>V",72],["V>V",72],["V>L",24],["L>V",4],["V>H",8]],"bandmuziek":[["V>V",72],["V>V",72],["V>L",72],["L>V",4],["V>H",16]],"bandmedia":[["H>L",8],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]]}''')
+    VERWACHT = json.loads('''{"inloggen":[["L>V",4],["V>L",16],["L>V",4]],"nieuw-ww":[["L>V",4]],"wizard1":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"wizard2":[["L>V",12],["V>V",72]],"wizard3":[["L>V",4],["V>L",32]],"toestemming":[["L>V",4],["V>H",8]],"muzikanten":[["L>V",4],["V>L",48],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"mixmatch":[["L>V",4]],"inloggegevens":[["H>V",4],["L>V",4],["V>L",16],["L>V",4]],"wiebenje":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",16],["L>V",4],["V>L",16],["L>V",4]],"watspeelje":[["L>V",12],["V>V",72]],"jesetlist":[["L>V",4]],"bandaanmaken":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"bandwie":[["L>V",4],["V>L",16],["L>V",4],["V>L",40],["L>H",38],["H>L",40],["L>V",4]],"bandbezetting":[["V>V",72],["V>V",72],["V>L",24],["L>V",4],["V>H",8]],"bandmuziek":[["V>V",72],["V>V",72],["V>L",72],["L>V",4],["V>H",16]],"bandmedia":[["H>L",8],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]]}''')
     idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     check("TT-582: de hulptekst bij postcode en plaats van een band is weg (Band aanmaken, Wie zijn we)",
           "Zo vinden muzikanten in de buurt jullie" not in idx)
@@ -17227,7 +17227,7 @@ window.TT_STUB.data.bands.push({ id: 'b9', name: '', city: '', zip: '', city_sou
                     afwijk.append([sid, m["gaps"], m["leeg"]])
                 ctx.close()
             n = "licht" if thema == "light" else "donker"
-            check(f"TT-582 {n}: op alle 17 schermen de ruimte van A (veldnaam tot veld 4px, tussen velden 16px, rond Ervaring van de band 24px (TT-814), regel onder een veld 8px; geen lege uitlegregel)",
+            check(f"TT-582 {n}: op alle 17 schermen de ruimte van A (veldnaam tot veld 4px, tussen velden 16px, rond Ervaring van de band 40px (TT-814), regel onder een veld 8px; geen lege uitlegregel)",
                   not afwijk, json.dumps(afwijk)[:600])
         for thema in ("dark", "light"):
             n = "licht" if thema == "light" else "donker"
@@ -28790,6 +28790,7 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { age: 20, weergaven
           const tegel = async () => { el('confirmModal').classList.remove('visible'); bewerkBandId = 'b1'; showView('profieltegels'); await w(150); bewerkBandId = 'b1'; activeTegelScreen = 'bandWie';
             el('bandTegelOverviewScreen').style.display = 'none'; el('tegelOverviewScreen').style.display = 'none'; el('bandWieScreen').style.display = ''; el('bwNaam').value = 'Van Delft'; el('bwZip').value = '2511'; el('bwCity').value = 'Den Haag'; bwNiveau = 3; bwRenderErvaring(); bwSnapshot = bwFieldSnapshot(); bandPostcodeResolved = true; };
           const laadt = tegelLaadt; tegelLaadt = () => false; await tegel();
+          u.sterren = [Math.round(R(el('bwErvaring')).top - R(el('bwErvaring').closest('.field').querySelector('label')).bottom), Math.round(R(el('bwErvaringZin')).top - R(el('bwErvaring')).bottom), Math.round(R(el('bwErvaring').firstElementChild).left - R(el('bwNaam')).left)];
           u.maat = [Math.round(R(el('bwErvaring').closest('.field-group').querySelector('label')).top - R(el('bwZip')).bottom), Math.round(R(document.querySelector('label[for=bwBio]')).top - R(el('bwErvaringZin')).bottom), Math.round(R(document.querySelector('label[for=bwZip]')).top - R(el('bwNaam')).bottom), getComputedStyle(document.querySelector('label[for=bwNaam]')).fontWeight];
           el('navSettings').click(); await w(150); u.zonder = [vraag(), huidigeView];
           for (const k of ['navSettings', 'navTerms', 'navPrivacy', 'navGedragscode', 'navAbout']) { await tegel(); el('bwNaam').value = 'Nieuw'; el(k).click(); await w(100); const een = [vraag(), huidigeView, el('bwNaam').value]; el('confirmNoBtn').click(); await w(150); u[k] = [...een, huidigeView]; }
@@ -28804,7 +28805,7 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { age: 20, weergaven
           return u; }"""
         u = pg.evaluate(WEG)
         V = "Wijzigingen opslaan?"
-        check("TT-814: 24 boven en onder Ervaring van de band, 16 tussen naam en postcode, veldnamen niet vet", u["maat"] == [24, 24, 16, "400"], j(u["maat"]))
+        check("TT-814: 40 boven en onder Ervaring van de band, 16 tussen naam en postcode, veldnamen niet vet; 8 tot de sterren, 8 tot de zin, sterren 10 ingesprongen", u["maat"] == [40, 40, 16, "400"] and u["sterren"] == [8, 8, 10], j([u["maat"], u["sterren"]]))
         check("TT-815: zonder wijziging geen vraag via het menu", u["zonder"] == ["", "instellingen"], j(u["zonder"]))
         check("TT-815: met een wijziging vraagt elke weg via het menu eerst; Niet opslaan gaat door", all(u[k] == [V, "profieltegels", "Nieuw", z] for k, z in (("navSettings", "instellingen"), ("navTerms", "terms"), ("navPrivacy", "privacy"), ("navGedragscode", "gedragscode"), ("navAbout", "about"))), j(u))
         check("TT-815: ook Uitloggen vraagt eerst", u["uitloggen"] == [V, True], j(u["uitloggen"]))

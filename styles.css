@@ -907,7 +907,9 @@
     margin-bottom: var(--ruimte-velden);
   }
 
-  .blok-zonder-kader { margin-top: 24px; margin-bottom: 24px; }
+
+  .blok-zonder-kader { margin-top: 40px; margin-bottom: 40px; }
+  .blok-zonder-kader .star-picker { margin-top: 4px; padding-left: var(--field-inset); }
 
 
 
