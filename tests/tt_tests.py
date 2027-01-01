@@ -17144,7 +17144,7 @@ def blok_tt582_bundel():
     # Veldnaam tot veld 4px, tussen velden 16px en een regel onder een veld 8px blijven gelijk.
     # TT-109 (besluit Ronald 15-12-2026: "ad 2. ja"): de zin boven Covers op Bandmuziek is weg; van het veld erboven tot "Nummer of artiest" is nu 72 (de ruimte tussen twee blokken), was 64 tot de zin en 8 tot de veldnaam.
     # TT-801 (besluit Ronald 27-12-2026): stap 1 heeft vijf veldrijen en geen koppen; onder de setlist 32 tot het akkoord; de mediastap is weg (17 schermen).
-    VERWACHT = json.loads('''{"inloggen":[["L>V",4],["V>L",16],["L>V",4]],"nieuw-ww":[["L>V",4]],"wizard1":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"wizard2":[["L>V",12],["V>V",72]],"wizard3":[["L>V",4],["V>L",32]],"toestemming":[["L>V",4],["V>H",8]],"muzikanten":[["L>V",4],["V>L",48],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"mixmatch":[["L>V",4]],"inloggegevens":[["H>V",4],["L>V",4],["V>L",16],["L>V",4]],"wiebenje":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",16],["L>V",4],["V>L",16],["L>V",4]],"watspeelje":[["L>V",12],["V>V",72]],"jesetlist":[["L>V",4]],"bandaanmaken":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"bandwie":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>H",34],["H>L",16],["L>V",4]],"bandbezetting":[["V>V",72],["V>V",72],["V>L",24],["L>V",4],["V>H",8]],"bandmuziek":[["V>V",72],["V>V",72],["V>L",72],["L>V",4],["V>H",16]],"bandmedia":[["H>L",8],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]]}''')
+    VERWACHT = json.loads('''{"inloggen":[["L>V",4],["V>L",16],["L>V",4]],"nieuw-ww":[["L>V",4]],"wizard1":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"wizard2":[["L>V",12],["V>V",72]],"wizard3":[["L>V",4],["V>L",32]],"toestemming":[["L>V",4],["V>H",8]],"muzikanten":[["L>V",4],["V>L",48],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"mixmatch":[["L>V",4]],"inloggegevens":[["H>V",4],["L>V",4],["V>L",16],["L>V",4]],"wiebenje":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4],["V>H",8],["H>L",16],["L>V",4],["V>L",16],["L>V",4]],"watspeelje":[["L>V",12],["V>V",72]],"jesetlist":[["L>V",4]],"bandaanmaken":[["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]],"bandwie":[["L>V",4],["V>L",16],["L>V",4],["V>L",24],["L>H",34],["H>L",24],["L>V",4]],"bandbezetting":[["V>V",72],["V>V",72],["V>L",24],["L>V",4],["V>H",8]],"bandmuziek":[["V>V",72],["V>V",72],["V>L",72],["L>V",4],["V>H",16]],"bandmedia":[["H>L",8],["L>V",4],["V>L",16],["L>V",4],["V>L",16],["L>V",4]]}''')
     idx = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     check("TT-582: de hulptekst bij postcode en plaats van een band is weg (Band aanmaken, Wie zijn we)",
           "Zo vinden muzikanten in de buurt jullie" not in idx)
@@ -17227,7 +17227,7 @@ window.TT_STUB.data.bands.push({ id: 'b9', name: '', city: '', zip: '', city_sou
                     afwijk.append([sid, m["gaps"], m["leeg"]])
                 ctx.close()
             n = "licht" if thema == "light" else "donker"
-            check(f"TT-582 {n}: op alle 17 schermen de ruimte van A (veldnaam tot veld 4px, tussen velden 16px, regel onder een veld 8px; geen lege uitlegregel)",
+            check(f"TT-582 {n}: op alle 17 schermen de ruimte van A (veldnaam tot veld 4px, tussen velden 16px, rond Ervaring van de band 24px (TT-814), regel onder een veld 8px; geen lege uitlegregel)",
                   not afwijk, json.dumps(afwijk)[:600])
         for thema in ("dark", "light"):
             n = "licht" if thema == "light" else "donker"
@@ -22342,7 +22342,7 @@ S.data.prikbord_zoek = [];
           return u; }""")
         # --- Grens 19 bij een berichtknop (TT-421 met TT-695) ---
         knop = {}
-        for naam, geboorte in (("18", "2008-01-01"), ("19", "2007-06-01")):
+        for naam, geboorte in (("18", f"{time.localtime().tm_year - 18}-01-01"), ("19", f"{time.localtime().tm_year - 19}-01-01")):
             pk = ctx.new_page()
             pk.on("pageerror", lambda e: fouten.append(str(e)))
             lichaam = (stub_js + "\nwindow.TT_STUB.session = { user: { id: 'u1', email: 'a@talenttent.org' } };\nwindow.TT_STUB.rpcResults.tt_get_my_birth_date = '"
@@ -28772,6 +28772,70 @@ window.TT_STUB.data.musicians.forEach(m => Object.assign(m, { age: 20, weergaven
         pg.wait_for_timeout(600)
         u = pg.evaluate("() => { const b = document.getElementById('verbindingBalk'); if (!b) return []; const s = getComputedStyle(b); return [document.body.classList.contains('landing-op-foto'), s.backgroundColor, s.color]; }")
         check("TT-448: op de startpagina is de balk altijd licht, want de foto is altijd donker", u == [True, "rgb(255, 255, 255)", "rgb(13, 13, 13)"], j(u))
+        ctx.close()
+
+        # TT-814 (besluiten Ronald 01-01-2027)
+        for thema, kop, inhoud in (("donker", "rgb(240, 240, 240)", "rgb(200, 200, 200)"), ("licht", "rgb(30, 30, 30)", "rgb(30, 30, 30)")):
+            ctx, pg = nieuw()
+            pg.evaluate("t => document.documentElement.setAttribute('data-theme', t)", thema)
+            pg.evaluate(BAND, {"naam": "Van Delft", "n": 2})
+            u = pg.evaluate("""() => { const v = el('profielSchermContent'), k = s => v.querySelector(s) && getComputedStyle(v.querySelector(s)).color;
+              const b = document.createElement('p'); b.className = 'profile-bio'; b.textContent = 'x'; v.append(b); const n = document.createElement('span'); n.className = 'bb-naam'; v.append(n);
+              return [k('.profile-media-title'), k('.profile-song-row > :first-child'), k('.profile-bio'), k('.bb-naam'), getComputedStyle(v.querySelector('.profile-media')).marginTop]; }""")
+            check(f"TT-814: in {thema} is de kop {kop} en de inhoud {inhoud}; de ruimte boven een kop blijft 32", u == [kop, inhoud, inhoud, inhoud, "32px"], j(u))
+            ctx.close()
+        ctx, pg = nieuw()
+        WEG = """async () => { const R = e => e.getBoundingClientRect(), u = {}, vraag = () => el('confirmModal').classList.contains('visible') ? el('confirmKop').textContent : '';
+          const rij = { id: 'b1', name: 'Van Delft', zip: '2511', city: 'Den Haag', city_source: 'cache', description: '', niveau: 3 };
+          const tegel = async () => { el('confirmModal').classList.remove('visible'); bewerkBandId = 'b1'; showView('profieltegels'); await w(150); bewerkBandId = 'b1'; activeTegelScreen = 'bandWie';
+            el('bandTegelOverviewScreen').style.display = 'none'; el('tegelOverviewScreen').style.display = 'none'; el('bandWieScreen').style.display = ''; el('bwNaam').value = 'Van Delft'; el('bwZip').value = '2511'; el('bwCity').value = 'Den Haag'; bwNiveau = 3; bwRenderErvaring(); bwSnapshot = bwFieldSnapshot(); bandPostcodeResolved = true; };
+          const laadt = tegelLaadt; tegelLaadt = () => false; await tegel();
+          u.maat = [Math.round(R(el('bwErvaring').closest('.field-group').querySelector('label')).top - R(el('bwZip')).bottom), Math.round(R(document.querySelector('label[for=bwBio]')).top - R(el('bwErvaringZin')).bottom), Math.round(R(document.querySelector('label[for=bwZip]')).top - R(el('bwNaam')).bottom), getComputedStyle(document.querySelector('label[for=bwNaam]')).fontWeight];
+          el('navSettings').click(); await w(150); u.zonder = [vraag(), huidigeView];
+          for (const k of ['navSettings', 'navTerms', 'navPrivacy', 'navGedragscode', 'navAbout']) { await tegel(); el('bwNaam').value = 'Nieuw'; el(k).click(); await w(100); const een = [vraag(), huidigeView, el('bwNaam').value]; el('confirmNoBtn').click(); await w(150); u[k] = [...een, huidigeView]; }
+          await tegel(); el('bwNaam').value = 'Nieuw'; el('navLogout').click(); await w(100); u.uitloggen = [vraag(), !!currentUser];
+          await tegel(); el('bwNaam').value = 'Nieuw'; const sb = saveBandWie; let fout = true; saveBandWie = async () => { if (!fout) { bwSnapshot = bwFieldSnapshot(); terugNaOpslaan('bandWie', rij); } };
+          const kn = document.querySelector('#bandWieScreen .wizard-action-bar .btn-primary'), oc = kn.onclick; kn.disabled = false; kn.onclick = () => saveBandWie();
+          el('navAbout').click(); await w(100); el('confirmYesBtn').click(); await w(150); u.mislukt = [huidigeView, el('bwNaam').value, typeof naOpslaanWeg !== 'undefined' && !!naOpslaanWeg];
+          document.dispatchEvent(new Event('pointerdown')); u.vergeten = typeof naOpslaanWeg === 'undefined' ? 'x' : naOpslaanWeg; fout = false; kn.disabled = false;
+          el('navAbout').click(); await w(100); el('confirmYesBtn').click(); await w(200); u.gelukt = [huidigeView, activeTegelScreen]; kn.onclick = oc; saveBandWie = sb; tegelLaadt = laadt;
+          for (const k of ['navSettings', 'bottomNavSearch', 'bottomNavMessages', 'bottomNavBands']) { el('confirmModal').classList.remove('visible'); showView('bands'); await w(100); resetBandForm(); zetBandWizardZichtbaar(true); el('bandName').value = 'Proef'; el(k).click(); await w(100); const een = [vraag(), el('bandName').value]; el('confirmNoBtn').click(); await w(150); u['band ' + k] = [...een, bandWizardOpen(), huidigeView]; }
+          for (const k of ['navSettings', 'bottomNavMessages', 'bottomNavSearch']) { showView('search'); openZoekScherm('prikbord', { geenZoek: true }); await w(100); pbForm = pbLegeForm(); pbForm.genres = ['Rock']; pbLaag = 'plaatsen'; pbTekenForm(); pbToonLaag(); el(k).click(); await w(100); const een = vraag(); el('confirmNoBtn').click(); await w(150); u['oproep ' + k] = [een, pbLaag, huidigeView]; }
+          return u; }"""
+        u = pg.evaluate(WEG)
+        V = "Wijzigingen opslaan?"
+        check("TT-814: 24 boven en onder Ervaring van de band, 16 tussen naam en postcode, veldnamen niet vet", u["maat"] == [24, 24, 16, "400"], j(u["maat"]))
+        check("TT-815: zonder wijziging geen vraag via het menu", u["zonder"] == ["", "instellingen"], j(u["zonder"]))
+        check("TT-815: met een wijziging vraagt elke weg via het menu eerst; Niet opslaan gaat door", all(u[k] == [V, "profieltegels", "Nieuw", z] for k, z in (("navSettings", "instellingen"), ("navTerms", "terms"), ("navPrivacy", "privacy"), ("navGedragscode", "gedragscode"), ("navAbout", "about"))), j(u))
+        check("TT-815: ook Uitloggen vraagt eerst", u["uitloggen"] == [V, True], j(u["uitloggen"]))
+        check("TT-815: lukt opslaan niet, dan blijf je, met je tekst; een volgende tik vergeet de bestemming", u["mislukt"] == ["profieltegels", "Nieuw", True] and u["vergeten"] is None, j([u["mislukt"], u["vergeten"]]))
+        check("TT-815: Opslaan gaat daarna door naar het gekozen scherm", u["gelukt"][0] == "about", j(u["gelukt"]))
+        check("TT-815: Band aanmaken vraagt via het menu en de onderbalk", all(u["band " + k] == ["Band aanmaken?", "Proef", False, z] for k, z in (("navSettings", "instellingen"), ("bottomNavSearch", "search"), ("bottomNavMessages", "messages"), ("bottomNavBands", "bands"))), j(u))
+        check("TT-815: een ingevulde oproep vraagt via het menu en de onderbalk", all(u["oproep " + k] == ["Oproep plaatsen?", None, z] for k, z in (("navSettings", "instellingen"), ("bottomNavMessages", "messages"), ("bottomNavSearch", "search"))), j(u))
+        ctx.close()
+
+        ctx, pg = nieuw()
+        ECHT = """async ([id, traag]) => { hasOwnProfile = true; currentUser = { id: 'u1', email: 't@t.org' }; myMusicianId = 'm1'; const d = TT_STUB.data, r = TT_STUB.rpcResults;
+          Object.assign(d.musicians[0], { fname: 'Ronald', lname: 'Wever', zip: '2497', user_id: 'u1', naam_tonen: true }); d.bands[0].founder_id = 'm1'; d.bands[0].zip = '2611';
+          r.tt_mijn_oproepen = []; r.tt_save_band_wanted = null; r.tt_save_musician_koppelingen = null; r.tt_get_my_birth_date = '1980-01-01'; r.tt_mijn_gegevens = () => ({ zip: '2497' });
+          el('confirmModal').classList.remove('visible'); showView('bands'); await w(100);
+          if (id.startsWith('band')) openBandTegels('b1'); else { bewerkBandId = null; showView('profieltegels'); } openTegelScreen(id); await w(500); WIJZIG_HIER; werkOpslaanBij();
+          const kn = document.querySelector('#' + TEGEL_SCREENS[id] + ' .wizard-action-bar .btn-primary'), kop = () => el('confirmModal').classList.contains('visible') ? el('confirmKop').textContent : '';
+          if (traag) { const t = zelfGetyptePlaatsFout; zelfGetyptePlaatsFout = async (...a) => { await w(400); zelfGetyptePlaatsFout = t; return t(...a); }; kn.click(); await w(50); }
+          el('navSettings').click(); await w(80); const een = kop(); if (!traag) el('confirmYesBtn').click(); await w(traag ? 900 : 600); return [een, huidigeView, kop()]; }"""
+        WIJZIG = {"wieBenJe": "el('wbjBio').value='Ik speel graag'", "watSpeelJe": "wspState.instruments=['Drums'];wspState.genres=['Rock']", "jeSetlist": "jstSongs=[1,2,3].map(i=>({title:'N'+i,artist:'A',level:null}))",
+                  "mediahoek": "mhMediaLinks.push({url:'https://youtu.be/abcdefghijk',inBanner:false})", "bandWie": "el('bwNaam').value='Andere'", "bandBezetting": "bbWanted.push('Drums')",
+                  "bandMuziek": "bmzGenres=['Rock','Jazz']", "bandMedia": "el('bmInstagram').value='vandelft'"}
+        u = {k: pg.evaluate(ECHT.replace('WIJZIG_HIER', v), [k, False]) for k, v in WIJZIG.items()}
+        check("TT-815: elk van de acht bewerkschermen slaat echt op en gaat door, zonder tweede vraag", all(x == [V, "instellingen", ""] for x in u.values()), j(u))
+        u = pg.evaluate(ECHT.replace("WIJZIG_HIER", "el('bwNaam').value='Traag'"), ["bandWie", True])
+        check("TT-815: loopt het opslaan al, dan sluit de vraag vanzelf en gaat de tik door", u == [V, "instellingen", ""], j(u))
+        u = pg.evaluate("""async () => { showView('search'); openZoekScherm('prikbord', { geenZoek: true }); await w(100); pbForm = pbLegeForm(); pbForm.genres = ['Rock']; pbLaag = 'voorbeeld'; pbToonLaag();
+          let n = 0; const f = pbPlaatsen; pbPlaatsen = () => { n++; }; pbPlaatsen.bezig = () => false; el('bottomNavMessages').click(); await w(100); el('confirmYesBtn').click(); await w(50);
+          pbPlaatsen.bezig = () => true; el('bottomNavMessages').click(); await w(100); const q = el('confirmModal').classList.contains('visible'); pbPlaatsen = f; return [n, q, huidigeView]; }""")
+        check("TT-815: in het voorbeeld plaatst Plaatsen echt; tijdens het plaatsen komt er geen vraag", u == [1, False, "messages"], j(u))
+        u = pg.evaluate("""() => { const b = document.createElement('div'); b.className = 'profiel-pagina'; b.innerHTML = '<div class="bezetting-uitgenodigd"><span class="bb-naam">x</span></div>'; document.body.append(b); const c = getComputedStyle(b.querySelector('.bb-naam')).color; b.remove(); return c; }""")
+        check("TT-814: een uitgenodigd lid (half doorzichtig) houdt de gewone tekstkleur", u == "rgb(240, 240, 240)", j(u))
         ctx.close()
 
         # 10. TT-379: op een computer precies een scherm hoog

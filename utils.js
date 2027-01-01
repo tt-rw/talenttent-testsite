@@ -323,6 +323,7 @@ function slotOm(fn, knopId) {
       knopBezig(knop, false);
     }
   };
+  omhuld.bezig = () => bezig;
   omhuld.zonderSlot = fn;
   return omhuld;
 }

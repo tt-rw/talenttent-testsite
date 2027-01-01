@@ -253,6 +253,16 @@ function pbNieuwsteTonen() {
 }
 
 
+function pbVraagBijWeg(weg) {
+  if ((pbLaag !== 'plaatsen' && pbLaag !== 'voorbeeld') || !pbFormHeeftInvoer() || pbPlaatsen.bezig()) return false;
+  const nieuw = !pbForm.id;
+  vraagOpslaanBijTerug(nieuw ? 'Oproep plaatsen?' : 'Wijzigingen opslaan?', nieuw ? 'Plaatsen' : 'Opslaan', nieuw ? 'Niet plaatsen' : 'Niet opslaan',
+    () => { if (pbLaag === 'plaatsen') pbNaarVoorbeeld(); else pbPlaatsen(); },
+    () => { pbLaag = null; pbVanBand = null; pbVanBuiten = false; pbForm = null; pbToonLaag(); weg(); });
+  return true;
+}
+
+
 function pbTerug() {
   if (pbLaag === 'voorbeeld') { pbLaag = 'plaatsen'; pbToonLaag(); return true; }
   if (pbLaag === 'plaatsen') {

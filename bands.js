@@ -2201,7 +2201,7 @@ async function saveBandBezetting() {
     showToast('Wijzigingen opgeslagen.');
     mijnBandsVerversen();
     terugNaOpslaan('bandBezetting', { id, band_wanted: bbWanted.map(instrument => ({ instrument })), band_invallers: rijen || [] });
-    if (nieuweRollen.length) pbVraagOproepVoorRol(id, nieuweRollen);
+    if (nieuweRollen.length && huidigeView === 'profieltegels') pbVraagOproepVoorRol(id, nieuweRollen);
   } catch (e) {
     logCaught('saveBandBezetting', e);
     showToast(friendlyErrorMessage(e, 'de bezetting opslaan'));

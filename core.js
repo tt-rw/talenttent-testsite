@@ -1611,7 +1611,51 @@ function terugKnop() {
 
 
 function vraagOpslaanBijTerug(kop, opslaanLabel, nietLabel, opslaan, nietOpslaan) {
+  wegVraag = null;
   showConfirm('Je wijzigingen zijn nog niet opgeslagen.', opslaan, opslaanLabel, false, nietLabel, kop, nietOpslaan);
+}
+
+
+
+
+const WEG_KNOPPEN = '#navSettings, #navTerms, #navPrivacy, #navGedragscode, #navAbout, #navLogout, .bottom-nav-btn';
+let wegDoor = false;
+let wegVraag = null;
+let naOpslaanWeg = null;
+['pointerdown', 'keydown'].forEach(s => document.addEventListener(s, () => { naOpslaanWeg = null; }, true));
+document.addEventListener('click', e => {
+  const knop = !wegDoor && e.target.closest && e.target.closest(WEG_KNOPPEN);
+  if (!knop) return;
+  const weg = () => { naOpslaanWeg = null; wegVraag = null; wegDoor = true; try { knop.click(); } finally { wegDoor = false; } };
+  if (!vraagOpslaanBijWeg(weg)) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  closeNavMenu();
+}, true);
+
+function sluitOpslaanVraag() {
+  const m = document.getElementById('confirmModal');
+  if (!m.classList.contains('visible') || document.getElementById('confirmKop').textContent !== 'Wijzigingen opslaan?') return;
+  m.classList.remove('visible');
+  naOpslaanWeg = wegVraag;
+}
+
+function vraagOpslaanBijWeg(weg) {
+  if (!window.ttAppKlaar) return false;
+  if (huidigeView === 'profieltegels' && tegelHeeftWijzigingen()) {
+    vraagOpslaanBijTerug('Wijzigingen opslaan?', 'Opslaan', 'Niet opslaan', () => {
+      naOpslaanWeg = weg;
+      closeContactModal();
+      document.querySelector('#' + TEGEL_SCREENS[activeTegelScreen] + ' .wizard-action-bar .btn-primary')?.click();
+    }, weg);
+    wegVraag = weg;
+    return true;
+  }
+  if (bandWizardOpen() && hasUnsavedBandFormInput()) {
+    vraagOpslaanBijTerug('Band aanmaken?', 'Band aanmaken', 'Niet aanmaken', () => saveBand(), weg);
+    return true;
+  }
+  return huidigeView === 'search' && zoekScherm === 'prikbord' && pbVraagBijWeg(weg);
 }
 
 

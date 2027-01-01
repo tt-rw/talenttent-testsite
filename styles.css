@@ -20,6 +20,7 @@
     --success: #4caf50;
     --text: #f0f0f0;
     --muted: #a8a8a8;
+    --inhoud: #c8c8c8;
 
 
     --radius: 16px;
@@ -216,6 +217,7 @@
     --danger: #B93A2F;
     --success: #287A4B;
     --text: #1E1E1E;
+    --inhoud: var(--text);
     --muted: #524E48;
     --field-bg: #F6F3EC;
     --field-border: #8F887B;
@@ -904,6 +906,8 @@
     gap: var(--ruimte-velden);
     margin-bottom: var(--ruimte-velden);
   }
+
+  .blok-zonder-kader { margin-top: 24px; margin-bottom: 24px; }
 
 
 
@@ -2729,6 +2733,8 @@
     font-size: 22px; line-height: var(--regel-22); font-weight: 700; letter-spacing: 0;
     text-transform: none; color: var(--text); margin-bottom: 12px;
   }
+
+  .profiel-pagina :is(.bb-naam, .profile-bio, .profile-song-row > :first-child) { color: var(--inhoud); }
   .profiel-pagina .hoes .profile-meta { margin-bottom: 0; }
   .profile-song-titel { color: var(--muted); }
 
@@ -4405,6 +4411,7 @@
   .bb-wacht { opacity: .55; }
 
   .bezetting-uitgenodigd .bb-naam { opacity: .55; }
+  .profiel-pagina .bezetting-uitgenodigd .bb-naam { color: var(--text); }
   .bb-tekst { flex: 1; min-width: 0; }
 
   .bb-naam { font-size: 15px; line-height: var(--regel-15); font-weight: 700; overflow-wrap: anywhere; }
