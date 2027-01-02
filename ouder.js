@@ -346,18 +346,28 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && ouderWachtInBeeld()) ouderStandVerversen();
 });
 
+
+
+async function ouderStandVragen(aanvraagId) {
+  try { return (await ouderApi('stand', { aanvraag_id: aanvraagId })).stand; }
+  catch (e) {
+    if (/^Deze aanvraag bestaat niet/.test(e.message || '')) return 'verlopen';
+    throw e;
+  }
+}
+
 async function ouderStandVerversen() {
   if (!ouderWachtInBeeld()) return;
   const bewaard = ouderAanvraagLezen();
   if (!bewaard?.aanvraagId) return;
   try {
-    const gegevens = await ouderApi('stand', { aanvraag_id: bewaard.aanvraagId });
-    bewaard.stand = gegevens.stand;
+    const stand = await ouderStandVragen(bewaard.aanvraagId);
+    bewaard.stand = stand;
     ouderAanvraagBewaren(bewaard);
-    if (gegevens.stand === 'goedgekeurd') {
+    if (stand === 'goedgekeurd') {
       clearInterval(ouderStandTimer);
       ouderWachtwoordTonen();
-    } else if (gegevens.stand === 'verlopen' || gegevens.stand === 'geweigerd') {
+    } else if (stand === 'verlopen' || stand === 'geweigerd') {
       clearInterval(ouderStandTimer);
       ouderVerlopenTonen();
     }
@@ -375,7 +385,7 @@ function ouderVerlopenTonen() {
   const body = document.getElementById('ouderWachtBody');
   const acties = document.getElementById('ouderWachtActies');
   if (kop)  kop.textContent = 'Je aanvraag is verlopen';
-  if (body) body.textContent = 'Na veertien dagen vervalt een aanvraag vanzelf. Je profiel staat nog klaar op dit toestel. Stuur de aanvraag opnieuw.';
+  if (body) body.textContent = 'Je profiel staat nog klaar op dit toestel. Stuur de aanvraag opnieuw.';
 
 
   ['ouderWachtMelding', 'ouderWachtVraag'].forEach(id => {
@@ -434,8 +444,28 @@ async function ouderProfielAanmaken() {
   if (!waarde) { setFieldError(veld, 'Kies een wachtwoord'); return; }
   if (waarde.length < 8) { setFieldError(veld, 'Kies een wachtwoord van minimaal 8 tekens'); return; }
 
-  state.regPassword = waarde;
   const bewaard = ouderAanvraagLezen();
+
+
+  if (bewaard?.aanvraagId && !currentUser) {
+    showSaving('Profiel aanmaken...', 'Een ogenblik geduld.');
+    let stand;
+    try { stand = await ouderStandVragen(bewaard.aanvraagId); }
+    catch (e) {
+      hideSaving();
+      logCaught('ouderProfielAanmaken', e);
+      showToast(friendlyErrorMessage(e, 'je profiel aanmaken'));
+      return;
+    }
+    hideSaving();
+    if (stand === 'verlopen' || stand === 'geweigerd') {
+      bewaard.stand = stand;
+      ouderAanvraagBewaren(bewaard);
+      ouderWachtTonen();
+      return;
+    }
+  }
+  state.regPassword = waarde;
 
 
 
@@ -645,6 +675,8 @@ async function ouderBesluit(akkoord) {
     window.scrollTo(0, 0);
   } catch (e) {
     hideSaving();
+
+    if (/^(Deze aanvraag is al afgehandeld|Deze link is verlopen|Onbekende link)/.test(e.message || '')) { toestemmingPaginaOpenen(toestemmingCode); return; }
     logCaught('ouderBesluit', e);
     showToast(friendlyErrorMessage(e, 'je antwoord versturen'));
   }
@@ -665,7 +697,11 @@ async function ouderApi(actie, gegevens) {
   const { data, error } = await db.functions.invoke('ouder-toestemming', {
     body: Object.assign({ actie }, gegevens)
   });
-  if (error) throw new Error(await extractFnErrorDetail(error));
-  if (data && data.error) throw new Error(data.error);
+
+  if (error) {
+    const detail = await extractFnErrorDetail(error);
+    throw detail === error.message ? error : eigenFout(detail);
+  }
+  if (data && data.error) throw eigenFout(data.error);
   return data || {};
 }

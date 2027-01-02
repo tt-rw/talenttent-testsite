@@ -783,7 +783,7 @@ async function executeAccountDeletion() {
 
 
 
-    clearOnboardingProgress();
+    eigenAanmeldingWissen();
     try { await signOut(); } catch (e) { }
 
     if (authResult.ok) {

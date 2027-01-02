@@ -70,6 +70,13 @@ function clearOnboardingProgress() {
 
 
 
+function eigenAanmeldingWissen() {
+  const saved = leesOpgeslagenVoortgang();
+  if (!(saved && saved.ouderRoute && !saved.userId)) clearOnboardingProgress();
+}
+
+
+
 function populateWizardFieldsFromState() {
   document.getElementById('fname').value = state.fname;
   document.getElementById('birth_date').value = state.birth_date;
@@ -157,6 +164,7 @@ function hervatRegistratie() {
   state.onboarding = !saved.ouderRoute;
   state.regEmail = saved.regEmail || '';
   vulStateUitVoortgang(saved);
+  ouderRouteVoorbij();
   populateWizardFieldsFromState();
   const emailVeld = document.getElementById('regEmail');
   if (emailVeld && !currentUser) emailVeld.value = state.regEmail;
@@ -448,7 +456,11 @@ async function persistEditedProfile(mid) {
     profile_complete: true,
   }).eq('id', mid).select('id'));
   if (uErr) throw uErr;
+  await muziekBewaren(mid);
+}
 
+
+async function muziekBewaren(mid) {
 
 
 
@@ -522,8 +534,10 @@ async function bevestigingStarten() {
   zetMailMislukt(false);
   try { await bevestigApi('start'); }
   catch (e) {
-    logCaught('bevestigingStarten', e);
-    zetMailMislukt(true);
+    if (!/Nog even wachten/.test(e.message || '')) {
+      logCaught('bevestigingStarten', e);
+      zetMailMislukt(true);
+    }
   }
   showView('myprofile');
 
@@ -735,7 +749,8 @@ async function bevestigPaginaOpenen(code) {
       ['Je hebt je e-mailadres daarna nog aangepast. Gebruik de knop in de nieuwste mail.']);
   } else {
     toestemmingMeldingTonen('Deze link werkt niet',
-      ['Heb je meer mails van ons gekregen? Gebruik dan de knop in de nieuwste.']);
+      ['Heb je meer mails van ons gekregen? Gebruik dan de knop in de nieuwste.',
+        'Is je aanmelding ouder dan 30 dagen? Dan is hij gewist en meld je je opnieuw aan.']);
   }
 }
 
@@ -749,7 +764,15 @@ function stapInBeeld(stap) {
   goTo(stap);
 }
 
+
+function ouderRouteVoorbij() {
+  if (!state.ouderRoute || !(calcAge(state.birth_date) >= OUDER_LEEFTIJD_GRENS)) return;
+  state.ouderRoute = false;
+  state.onboarding = true;
+}
+
 async function submitProfile() {
+  ouderRouteVoorbij();
   const muziek = muziekFouten();
   if (muziek.length) { stapInBeeld(1); showFieldErrors(muziek); return; }
 
@@ -869,6 +892,45 @@ async function submitProfile() {
 
 
 
+async function halveAanmeldingAfmaken(user, mid) {
+  const saved = leesOpgeslagenVoortgang();
+  if (!saved || saved.mid || !saved.userId || saved.userId !== user.id) return false;
+  if (huidigeView === 'toestemming' || huidigeView === 'reset') return false;
+  try {
+
+    const gevuld = await Promise.all(['musician_instruments', 'musician_genres', 'musician_songs']
+      .map(t => db.from(t).select('musician_id').eq('musician_id', mid).limit(1)));
+    const mis = gevuld.find(r => r.error);
+    if (mis) throw mis.error;
+    if (gebruikerId() !== user.id) return false;
+    showSaving();
+    if (!gevuld.some(r => r.data && r.data.length)) {
+      vulStateUitVoortgang(saved);
+      if (muziekFouten().length) { hideSaving(); return false; }
+      await muziekBewaren(mid);
+    }
+    if (gebruikerId() !== user.id) { hideSaving(); return false; }
+    clearOnboardingProgress();
+    const aanvraag = saved.ouderRoute ? ouderAanvraagLezen() : null;
+    if (aanvraag?.aanvraagId) {
+      if (!(await ouderKoppelen(aanvraag.aanvraagId))) ouderKoppelingBewaren({ aanvraagId: aanvraag.aanvraagId, userId: user.id });
+      ouderAanvraagWissen();
+    }
+    fotoVraagKlaarzetten(user.id);
+    if (await profielWachtOpBevestiging(mid)) { await bevestigingStarten(); return true; }
+    hideSaving();
+    showView('myprofile');
+    return true;
+  } catch (e) {
+    hideSaving();
+    logCaught('halveAanmeldingAfmaken', e);
+    return false;
+  }
+}
+
+
+
+
 let accountBestondAl = false;
 
 async function accountAanmaken() {
@@ -925,6 +987,7 @@ function terugNaarVeld(id, tekst) {
   document.getElementById('saveOverlay').classList.remove('visible');
   if (state.ouderRoute) { setFieldError(document.getElementById('ouderWachtwoordVeld'), tekst); return; }
   naarLaatsteStap = true;
+  ouderPaneelSluiten();
   goTo(0);
   showFieldErrors([[id, tekst]]);
 }

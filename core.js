@@ -451,6 +451,7 @@ function ttFoutStackMetToestel(stack) {
 
 function logAppError(message, source, stack, buitenTeller) {
   if (!db) return;
+  if (/Claude\//.test(navigator.userAgent || '')) return;
   if (!buitenTeller) {
     if (appErrorLogCount >= 20) return;
     appErrorLogCount++;
@@ -1003,6 +1004,7 @@ async function onUserLoggedIn(user) {
   const eigenId = await getMyMusicianId();
   if (gebruikerId() !== user.id) return;
   hasOwnProfile = !!eigenId;
+  if (hasOwnProfile && await halveAanmeldingAfmaken(user, eigenId)) return;
   if (hasOwnProfile) ouderKoppelingHerhalen(user);
   if (hasOwnProfile) ttToestelMelden();
   if (hasOwnProfile) mijnBandsKlaarzetten();
@@ -1091,7 +1093,7 @@ function onUserLoggedOut() {
 
   if (typeof pbAllesWissen === 'function') pbAllesWissen();
   bezoekerZetten(true);
-  clearOnboardingProgress();
+  eigenAanmeldingWissen();
   pendingMessageRecipient = null;
   naInloggen = null;
   usernameGateMid = null;

@@ -3485,8 +3485,8 @@ def blok_browser():
           const uit = { acties, rpc: rpc.map(c => c.params), bewaard: localStorage.getItem('tt_ouder_v1') };
           ouderApi = echteApi; submitProfile = echteSubmit;
           return uit; }""")
-        check("TT-478: het profiel van het kind wordt via tt_ouder_koppelen gekoppeld, niet via de Edge Function",
-              kop["acties"] == [] and kop["rpc"] == [{"p_aanvraag_id": "a1"}] and kop["bewaard"] is None, json.dumps(kop))
+        check("TT-478: het profiel van het kind wordt via tt_ouder_koppelen gekoppeld, niet via de Edge Function (die vraagt alleen de stand, TT-766)",
+              kop["acties"] == ["stand"] and kop["rpc"] == [{"p_aanvraag_id": "a1"}] and kop["bewaard"] is None, json.dumps(kop))
         bron = open(os.path.join(ROOT, "ouder.js"), encoding="utf-8").read()
         zichtbaar = re.findall(r"'[^'\n]*'|`[^`]*`", bron)
         check("TT-333: geen \"verzoek\" in de teksten van ouder.js",
@@ -15072,7 +15072,7 @@ def blok_tt543():
     privacy = privacy[privacy.index('id="view-privacy"'):privacy.index('id="view-terms"')]
     # De datum volgt de laatste wijziging (bundel E, 15-11-2026: de geboortedatum corrigeren via privacy@, TT-625).
     check("de privacyverklaring noemt geen doel of ambitie meer (besluit Ronald 06-11-2026); bijgewerkt op 28 december 2026 (TT-801, het IP-adres; daarvoor 27 december, TT-793; daarvoor 6 december, TT-736; 23 november, TT-695; 22 november, TT-396; 18 november, TT-672; 15 november, bundel E, TT-625; 14 november, TT-72)",
-          not re.search(r"\bdoel\b|ambitie", privacy, re.I) and "<li>Je IP-adres, hoogstens 35 dagen, om misbruik tegen te gaan</li>" in open(os.path.join(ROOT, "index.html"), encoding="utf-8").read() and "Laatst bijgewerkt: 29 december 2026" in privacy, "")
+          not re.search(r"\bdoel\b|ambitie", privacy, re.I) and "<li>Je IP-adres, hoogstens 35 dagen, om misbruik tegen te gaan</li>" in open(os.path.join(ROOT, "index.html"), encoding="utf-8").read() and "Laatst bijgewerkt: 2 januari 2027" in privacy, "")
     check("geen paginafouten in blok 131", not fouten, "; ".join(fouten)[:300])
 
 
@@ -16997,11 +16997,12 @@ def blok_tt543_onderdeel5():
             # Vraag 5 (besluit Ronald 09-11-2026): het jaartal alleen bij een bericht van een ander jaar.
             jaar = page.evaluate("""() => { const nu = new Date(), j = nu.getFullYear(), d = (y, m, dag) => new Date(y, m, dag, 12);
               const oudIso = d(j - 1, 10, 6).toISOString();
-              return [dagLabel(d(j - 1, 10, 6)), dagLabel(d(j, 0, 2)), relativeMessageTime(oudIso), relativeMessageTime(d(j, 0, 2).toISOString()), j, nu < d(j, 0, 10)]; }""")
+              const dit = nu.getMonth() === 5 ? d(j, 2, 15) : d(j, 5, 15); // TT-816: nooit vandaag, gisteren of deze week
+              return [dagLabel(d(j - 1, 10, 6)), dagLabel(dit), relativeMessageTime(oudIso), relativeMessageTime(d(j, 0, 15).toISOString()), j, nu.getMonth() === 5 ? "15 maart" : "15 juni", nu.getMonth() === 0]; }""")
             j5 = jaar[4]
             check(f"{n} (vraag 5): jaartal alleen bij een ander jaar: '6 november {j5 - 1}' en '6 nov {j5 - 1}'; dit jaar zonder jaartal",
-                  jaar[0] == f"6 november {j5 - 1}" and jaar[1] == "2 januari" and jaar[2] == f"6 nov {j5 - 1}"
-                  and (jaar[3] == "2 jan" or jaar[5]), json.dumps(jaar))  # in de eerste dagen van januari is 2 januari nog "Gisteren" of een weekdag
+                  jaar[0] == f"6 november {j5 - 1}" and jaar[1] == jaar[5] and jaar[2] == f"6 nov {j5 - 1}"
+                  and (jaar[3] == "15 jan" or jaar[6]), json.dumps(jaar))  # in januari is 15 januari nog te dichtbij voor deze meting
             # TT-581 (09-11-2026): wie het toetsenbord wegveegt, houdt de cursor in het veld; de onderbalk
             # moet dan terugkomen. Het toetsenbord nagebootst met een lager scherm (het zichtbare deel krimpt).
             page.evaluate(LAAD, [1, "Dylan de Vries", "", False])
@@ -18930,7 +18931,7 @@ def blok_tt543_onderdeel9():
           "<p>Wij geven je gegevens alleen door aan de partijen in hoofdstuk 7.</p>" in priv and "<li>cloud86: verstuurt de e-mails van de app.</li>" in priv
           and "advertenties" not in priv, "")
     check("de datum 'Laatst bijgewerkt': privacyverklaring 6 december 2026 (TT-736: Contact), voorwaarden 23 november 2026 (TT-695: gratis weg, grens 19, oproepen; daarvoor 13 en 22 november), gedragscode 13 november 2026 (zie ook blok 131)",
-          "Laatst bijgewerkt: 29 december 2026" in priv and "Laatst bijgewerkt: 23 november 2026" in voorw and "Laatst bijgewerkt: 13 november 2026" in gedrag, "")
+          "Laatst bijgewerkt: 2 januari 2027" in priv and "Laatst bijgewerkt: 23 november 2026" in voorw and "Laatst bijgewerkt: 13 november 2026" in gedrag, "")
     stub_js = open(STUB, encoding="utf-8").read()
     httpd, port = serve()
     fouten, uitslag = [], {}
@@ -19895,7 +19896,7 @@ def blok_bundel_e():
     privacy = html[html.index('id="view-privacy"'):html.index('id="view-terms"')]
     check("TT-625: de privacyverklaring zegt in hoofdstuk 9 dat je geboortedatum niet naar een andere leeftijdsgroep kan, zonder route via privacy@ (correctie Ronald 15-11-2026); datum 22 november 2026 (TT-396; daarvoor 18 november, TT-672)",
           "<p>Je geboortedatum kun je niet zo wijzigen dat je in een andere leeftijdsgroep komt.</p>" in privacy
-          and privacy.index("andere leeftijdsgroep") > privacy.index("9. Jouw rechten") and "Laatst bijgewerkt: 29 december 2026" in privacy, "")
+          and privacy.index("andere leeftijdsgroep") > privacy.index("9. Jouw rechten") and "Laatst bijgewerkt: 2 januari 2027" in privacy, "")
     httpd, port = serve()
     fouten = []
     with sync_playwright() as p:
@@ -29094,6 +29095,97 @@ def blok_tt472_oproepen():
           "Dan is je oproep ook via Google te vinden: wat je speelt en zoekt, waarvoor, je plaats, je genres en de datum. Je naam, foto en eigen tekst staan daar niet bij." in index, "")
 
 
+def blok_testrun4():
+    # Blok 223 — testrun 4 (02-01-2027): TT-756 en TT-766. Elke proef zakt op de versie ervoor.
+    print("\nBlok 223 — testrun 4: geen foutregel van Claude, een gewiste aanvraag aan een ouder en de bewaartermijn van een aanmelding")
+    stub_js = open(STUB, encoding="utf-8").read()
+    j = lambda x: json.dumps(x, ensure_ascii=False)[:900]
+    lees = lambda n: open(os.path.join(ROOT, n), encoding="utf-8").read()
+    check("TT-766: hoofdstuk 8 van de privacyverklaring noemt de termijn van 30 dagen voor een aanmelding en een aanvraag aan een ouder (besluit Ronald 02-01-2027)",
+          "Dan verwijderen we je gegevens na 30 dagen, of een week na onze laatste bevestigingsmail als dat later is. Een aanvraag aan je ouder waar geen profiel uit komt, verwijderen we 30 dagen na de aanvraag, of 30 dagen na de toestemming." in lees("index.html"))
+    fouten = []
+    httpd, port = serve()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        def nieuw(toestel=None):
+            ctx = browser.new_context(viewport={"width": 360, "height": 780}, is_mobile=True, has_touch=True, service_workers="block", **({"user_agent": toestel} if toestel else {}))
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: fouten.append(str(e)))
+            pg.route("https://*.supabase.co/**", lambda r: r.abort())
+            pg.route("**/supabase.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=stub_js))
+            pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="load")
+            pg.wait_for_timeout(800)
+            return ctx, pg
+
+        # 1. TT-756: de browser van Claude schrijft niets in het foutenlog, een gewoon toestel wel
+        uit = {}
+        for naam, toestel in (("claude", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/20.3155.2 Chrome/140.0.0.0 Safari/537.36"), ("gewoon", None)):
+            ctx, pg = nieuw(toestel)
+            uit[naam] = pg.evaluate("""async () => { const tel = () => TT_STUB.calls.filter(c => c.table === 'app_error_log').length, voor = tel();
+              logAppError('proef 756', 'bron', null); logCaught('proef', new Error('proef')); await new Promise(r => setTimeout(r, 200)); return tel() - voor; }""")
+            ctx.close()
+        check("TT-756: de browser van Claude schrijft 0 regels in het foutenlog, een gewoon toestel 2", uit == {"claude": 0, "gewoon": 2}, j(uit))
+
+        # 2. TT-766: de database wiste de aanvraag; het kind ziet "verlopen" en kan verder
+        ctx, pg = nieuw()
+        u = pg.evaluate("""async () => { const w = (ms = 250) => new Promise(r => setTimeout(r, ms)), el = id => document.getElementById(id), u = {};
+          const weg = async () => { throw new Error('Deze aanvraag bestaat niet.'); };
+          state.ouderRoute = true; state.regEmail = 'kind@talenttent.org'; state.birth_date = new Date(Date.now() - 14.5 * 365.25 * 864e5).toISOString().slice(0, 10);
+          const bewaar = stand => ouderAanvraagBewaren({ aanvraagId: 'a1', kindEmail: 'kind@talenttent.org', ouderEmail: 'ouder@talenttent.org', stand, verstuurd: 1, laatstVerstuurd: 1 });
+          const scherm = () => [document.querySelector('.panel-ouder.active')?.id, el('ouderWachtKop').textContent, [...el('ouderWachtActies').querySelectorAll('button')].map(b => b.textContent.trim())];
+          showView('register'); await w(); const echt = ouderApi, echtSubmit = window.submitProfile; let gemaakt = 0; window.submitProfile = async () => { gemaakt++; };
+          ouderApi = weg; bewaar('open'); ouderWachtTonen(); await w(); u.wacht = scherm();
+          // de ouder gaf toestemming, maar die is na 30 dagen gewist: geen account zonder geldige toestemming
+          bewaar('goedgekeurd'); ouderWachtwoordTonen(); el('ouderWachtwoordVeld').value = 'geheim1234'; await ouderProfielAanmaken(); await w(); u.gewist = [gemaakt, ...scherm()];
+          // geen verbinding: een melding, het scherm en het wachtwoord blijven staan, geen account
+          ouderApi = async () => { throw new Error('Failed to fetch'); }; bewaar('goedgekeurd'); ouderWachtwoordTonen(); el('ouderWachtwoordVeld').value = 'geheim1234'; await ouderProfielAanmaken(); await w();
+          u.storing = [gemaakt, document.querySelector('.panel-ouder.active')?.id, el('ouderWachtwoordVeld').value, !el('savingOverlay')?.classList.contains('visible')];
+          ouderApi = async () => ({ stand: 'goedgekeurd' }); await ouderProfielAanmaken(); await w(); u.goed = gemaakt;
+          ouderApi = echt; window.submitProfile = echtSubmit; return u; }""")
+        check("TT-766: is de aanvraag gewist, dan zegt het wachtscherm 'Je aanvraag is verlopen' met de knop om hem opnieuw te versturen",
+              u["wacht"] == ["ouderWacht", "Je aanvraag is verlopen", ["Aanvraag opnieuw versturen"]], j(u))
+        check("TT-766: is de toestemming gewist, dan ontstaat er geen account; het kind vraagt opnieuw",
+              u["gewist"] == [0, "ouderWacht", "Je aanvraag is verlopen", ["Aanvraag opnieuw versturen"]], j(u))
+        check("TT-766: zonder verbinding blijft 'Kies je wachtwoord' staan, met wat er getypt was; daarna lukt het gewoon",
+              u["storing"] == [0, "ouderWachtwoord", "geheim1234", True] and u["goed"] == 1, j(u))
+        # 3. Vondsten van de controleur, 02-01-2027 (testkaart deel 1)
+        u = pg.evaluate("""async () => { const w = (ms = 250) => new Promise(r => setTimeout(r, ms)), u = {}, echt = ouderApi;
+          // de ouder antwoordt in een tweede tabblad: geen foutmelding, maar hoe het staat
+          const regels = () => TT_STUB.calls.filter(c => c.table === 'app_error_log').length, voor = regels();
+          ouderApi = async a => { if (a === 'besluit') throw new Error('Deze aanvraag is al afgehandeld.'); return { stand: 'goedgekeurd', besloten_op: '2027-01-01T10:00:00Z' }; };
+          toestemmingCode = 'x'; await ouderBesluit(false); await w(); u.dubbel = [document.querySelector('#toestemmingInhoud .panel-title')?.textContent, regels() - voor];
+          // een kind wacht op zijn ouder; een ander logt op dit toestel in en uit
+          const zet = o => localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify({ ouderRoute: true, userId: null, fname: 'Noor', tijd: Date.now(), ...o }));
+          zet({}); onUserLoggedOut(); u.kind = !!localStorage.getItem(ONBOARDING_STORAGE_KEY);
+          zet({ userId: 'u9' }); onUserLoggedOut(); u.account = !!localStorage.getItem(ONBOARDING_STORAGE_KEY);
+          // viel de verbinding weg tussen profiel en muziek, dan maakt de volgende start het af; nooit over iets heen
+          const S = TT_STUB, oud = { ins: S.data.musician_instruments, gen: S.data.musician_genres, son: S.data.musician_songs }, wasUser = currentUser;
+          const echtWacht = profielWachtOpBevestiging; profielWachtOpBevestiging = async () => false; currentUser = { id: 'u9', email: 'k@voorbeeld.nl' };
+          const half = { ouderRoute: false, userId: 'u9', fname: 'Kevin', birth_date: '01-01-1999', instruments: ['Gitaar'], instrumentLevels: { Gitaar: 3 }, genres: ['Rock'], songs: [] };
+          const bewaard = async (gen, user) => { S.data.musician_instruments = []; S.data.musician_genres = gen; S.data.musician_songs = []; zet(half); S.calls.length = 0;
+            const r = await halveAanmeldingAfmaken({ id: user }, 'm9'); return [r, S.calls.filter(c => c.name === 'tt_save_musician_koppelingen').length, !!localStorage.getItem(ONBOARDING_STORAGE_KEY)]; };
+          u.half = [await bewaard([], 'u9'), await bewaard([{ musician_id: 'm9', genre: 'Jazz' }], 'u9'), await bewaard([], 'u8')];
+          localStorage.removeItem(ONBOARDING_STORAGE_KEY); Object.assign(S.data, { musician_instruments: oud.ins, musician_genres: oud.gen, musician_songs: oud.son }); profielWachtOpBevestiging = echtWacht; currentUser = wasUser;
+          // wie intussen 16 werd
+          state.ouderRoute = true; state.birth_date = '01-01-2000'; ouderRouteVoorbij(); u.zestien = [state.ouderRoute, state.onboarding];
+          state.ouderRoute = true; state.birth_date = ''; ouderRouteVoorbij(); u.leeg = state.ouderRoute; state.ouderRoute = false; state.onboarding = false;
+          // de geboortedatum, teken voor teken getypt
+          const v = document.getElementById('birth_date'); u.datum = ['1-1-1999', '01011999', '5/12/2001', '31-1-2003', '1999'].map(t => { v.value = ''; for (const c of t) { v.value += c; formatBirthDate(v); } return v.value; });
+          v.value = ''; ouderApi = echt; return u; }""")
+        check("testrun 4: is de aanvraag al beantwoord, dan ziet de ouder dat, zonder foutmelding en zonder regel in het foutenlog", u["dubbel"] == ["Toestemming is al gegeven", 0], j(u))
+        check("testrun 4: de aanmelding van een kind dat op zijn ouder wacht, blijft staan als een ander op dat toestel uitlogt; die van een account gaat weg", [u["kind"], u["account"]] == [True, False], j(u))
+        check("testrun 4: een half opgeslagen aanmelding wordt bij de volgende start afgemaakt; niet als er al iets staat en niet bij een ander account",
+              u["half"] == [[True, 1, False], [True, 0, False], [False, 0, True]], j(u))
+        check("testrun 4: wie tijdens het wachten 16 werd, gaat verder zonder ouder; zonder geboortedatum verandert er niets", u["zestien"] == [False, True] and u["leeg"] is True, j(u))
+        check("testrun 4: een los cijfer in de geboortedatum krijgt een nul", u["datum"] == ["01-01-1999", "01-01-1999", "05-12-2001", "31-01-2003", "19-99"], j(u))
+        t = pg.evaluate("""async () => { window.bevestigApi = async () => ({ stand: 'onbekend' }); await bevestigPaginaOpenen('x'); return document.getElementById('toestemmingInhoud').textContent.replace(/\\s+/g, ' ').trim(); }""")
+        check("TT-766: de bevestigingslink van een gewiste aanmelding zegt wat er is en wat je doet", "Is je aanmelding ouder dan 30 dagen? Dan is hij gewist en meld je je opnieuw aan." in t, t)
+        ctx.close()
+        browser.close()
+    httpd.shutdown()
+    check("Blok 223: geen fout in de pagina", not fouten, j(fouten))
+
+
 BLOKKEN = [
     blok1_statisch,
     blok_tt517_fase1,
@@ -29210,6 +29302,7 @@ BLOKKEN = [
     blok_tt801_verversen,
     blok_testrun2,
     blok_testrun3,
+    blok_testrun4,
     blok_tt472_oproepen,
 ]
 

@@ -891,7 +891,10 @@ const TEKST_ANDERE_LEEFTIJDSGROEP = 'Met deze datum kom je in een andere leeftij
 
 
 function formatBirthDate(input) {
-  let v = input.value.replace(/\D/g, '').slice(0, 8);
+
+  const wist = /^delete/.test(window.event?.inputType || '');
+  const ruw = wist ? input.value : input.value.replace(/^(\d)[-./ ]/, '0$1-').replace(/^(\d{2})[-./ ]?(\d)[-./ ]/, '$1-0$2-');
+  let v = ruw.replace(/\D/g, '').slice(0, 8);
   if (v.length >= 5) v = v.slice(0,2) + '-' + v.slice(2,4) + '-' + v.slice(4);
   else if (v.length >= 3) v = v.slice(0,2) + '-' + v.slice(2);
   input.value = v;
